@@ -12,9 +12,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="China Trip">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <!-- Landing: the waving flag and the title -->
@@ -43,12 +43,14 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="js/d3.min.js"></script>
-<script src="js/cities.js"></script>
-<script src="data/region.js"></script>
-<script src="js/photos.js"></script>
-<script src="js/flag.js"></script>
-<script src="js/map.js"></script>
-<script src="js/app.js"></script>
+<script src="d3.min.js"></script>
+<script src="cities.js"></script>
+<script src="region.js"></script>
+<script>/* every file sits side by side here (no folders): drop the folder names in the data paths */
+TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).forEach(t=>{t.src=t.src.split('/').pop();});</script>
+<script src="photos.js"></script>
+<script src="flag.js"></script>
+<script src="map.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
