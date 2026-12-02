@@ -1,12 +1,12 @@
 /* Offline support: everything the app needs (about 14 MB, mostly map data) is saved on install,
    then served from the device. Bump VERSION whenever the app or data changes. */
-const VERSION='china-trip-v4',PHOTOS='china-trip-photos';
-const FILES=['./','index.html','css/app.css','js/d3.min.js','js/cities.js','js/photos.js','js/flag.js','js/map.js','js/app.js','manifest.webmanifest',
-  'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/maskable-512.png',
-  'data/region.js','sat/z4.jpg','sat/z5.jpg','sat/z6.jpg','sat/z7.jpg','sat/z8prd.jpg','sat/z8sh.jpg','data/hk.js','data/sz.js','data/gz.js','data/sh.js'];
+const VERSION='china-trip-v5',PHOTOS='china-trip-photos';
+const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','map.js','app.js','manifest.webmanifest',
+  'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
+  'region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!==PHOTOS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()).then(tell));});
-async function tell(){const has=await caches.open(VERSION).then(c=>c.match('data/sh.js'));if(!has)return;(await self.clients.matchAll()).forEach(c=>c.postMessage('cached'));}
+async function tell(){const has=await caches.open(VERSION).then(c=>c.match('sh.js'));if(!has)return;(await self.clients.matchAll()).forEach(c=>c.postMessage('cached'));}
 self.addEventListener('message',e=>{if(e.data==='status')tell();});
 self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET')return;
