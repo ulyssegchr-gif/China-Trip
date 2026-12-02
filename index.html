@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>China Trip</title>
+<meta name="description" content="Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai, May – June 2027: maps, metro lines, places and city guides.">
+<meta name="theme-color" content="#10183a">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="China Trip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- Landing: the waving flag and the title -->
+<section id="landing" class="landing" aria-label="China Trip">
+  <div class="land-inner">
+    <canvas id="flag" class="flag" aria-label="Flag of the People's Republic of China" role="img"></canvas>
+    <h1 class="land-title"><span class="big">CHINA</span> <span class="trip">Trip</span></h1>
+    <p class="land-dates">May – June ’27</p>
+    <p class="land-sub">Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai</p>
+    <ol class="route" id="route"></ol>
+    <button class="enter" id="enter">Open the trip <span aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+<!-- App shell: side bar + pages -->
+<div id="shell" class="shell" hidden>
+  <aside id="side" class="side" aria-label="Pages">
+    <a class="brand" href="#home" aria-label="Home"><canvas id="miniflag" class="miniflag" width="60" height="40"></canvas><span><b>CHINA Trip</b><small>May – June ’27</small></span></a>
+    <nav id="nav" class="nav"></nav>
+    <p class="side-foot" id="sidefoot"></p>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <main id="main" class="main">
+    <button class="menu" id="menu" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <div id="pages"></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="js/d3.min.js"></script>
+<script src="js/cities.js"></script>
+<script src="data/region.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/flag.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
