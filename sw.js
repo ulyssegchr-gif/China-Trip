@@ -1,10 +1,10 @@
 /* Offline support: everything the app needs (about 14 MB, mostly map data) is saved on install,
    then served from the device. Bump VERSION whenever the app or data changes. */
-const VERSION='china-trip-v6',PHOTOS='china-trip-photos';
+const VERSION='china-trip-v7',PHOTOS='china-trip-photos';
 const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
   'region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!==PHOTOS).map(k=>caches.delete(k)))).then(()=>self.clients.claim()).then(tell));});
 async function tell(){const has=await caches.open(VERSION).then(c=>c.match('sh.js'));if(!has)return;(await self.clients.matchAll()).forEach(c=>c.postMessage('cached'));}
 self.addEventListener('message',e=>{if(e.data==='status')tell();});

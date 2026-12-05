@@ -241,3 +241,17 @@ h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
 .side .lang{margin:10px 0 0 4px;align-self:flex-start}
 html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
 @media(max-width:600px){html[lang="fr"] .pc::after{content:"Carte →"}}
+
+/* countdown on the home page, and the city Ulysse is in during the trip */
+.land-count{margin:22px 0 0;display:inline-block;padding:7px 16px;border-radius:999px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.35);color:#ffe27a;font-size:15px}
+.land-count b{font-weight:650}.land-count span{color:#d9c27a}
+.landing.intro .land-count{animation:rise .8s .7s var(--ease) both}
+.route li.now a{border-color:var(--red);background:rgba(222,41,16,.18);box-shadow:0 0 0 3px rgba(222,41,16,.18)}
+.nav a.now .ic{box-shadow:0 0 0 2px var(--red)}
+/* local time and weather under each city's title */
+.phead .live{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 16px;color:#c3cbe2;font-size:14px}
+/* new version banner */
+.update{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100% - 24px);
+  background:#1b2654;border:1px solid #3a4a8c;border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;color:#e8ecf8;animation:updin .3s var(--ease)}
+@keyframes updin{from{opacity:0;transform:translate(-50%,8px)}}
+.update button{flex:none;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:650;font-size:14px;padding:9px 16px;cursor:pointer}

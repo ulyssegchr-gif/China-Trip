@@ -50,7 +50,7 @@ const before=el(`<section class="page" data-page="the-trip" hidden><header class
 pages.appendChild(before);
 CITIES.forEach(c=>{
   const s=el(`<section class="page" data-page="${c.slug}" data-city="${c.id}" hidden>
-    <header class="phead"><div><h1>${esc(c.name)}<span class="zh">${c.zh}</span></h1><p class="sub">${esc(c.sub)}</p></div>
+    <header class="phead"><div><h1>${esc(c.name)}<span class="zh">${c.zh}</span></h1><p class="sub">${esc(c.sub)}</p><p class="live" data-live="${c.id}"></p></div>
       <div class="headright"><nav class="tabs" aria-label="${esc(UI.t(UI.views,{name:c.name}))}"><i></i><a href="#${c.slug}" data-tab="map">${esc(UI.map)}</a><a href="#${c.slug}-guide" data-tab="guide">${esc(UI.guide)}</a></nav>${keyHtml}</div></header>
     <div class="pane-map"></div>
     <div class="pane-guide guide" hidden><article>${c.guide}</article><aside class="facts"><h3>${esc(UI.glance)}</h3><dl>${c.facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></aside></div>
@@ -121,10 +121,79 @@ window.addEventListener('hashchange',()=>go(false));
 go(true);
 if(window.TripPhotos)setTimeout(()=>TripPhotos.prefetch(CITIES),4000);
 
+/* ---------- countdown before the trip, "today Ulysse is in…" during it ---------- */
+// dates are counted in China time during the trip; ?today=2027-05-20 previews any day
+const DEPART='2027-05-12',HOME='2027-06-02',STAY={hk:'2027-05-13',sz:'2027-05-19',gz:'2027-05-22',sh:'2027-05-25'};
+const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5;};
+function dayIn(tz){const p=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return dnum(p);}
+const forced=(new URLSearchParams(location.search).get('today')||'').match(/^\d{4}-\d\d-\d\d$/);
+function tripStatus(){
+  const local=forced?dnum(forced[0]):dayIn(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),china=forced?local:dayIn('Asia/Shanghai');
+  const dep=dnum(DEPART),home=dnum(HOME),total=home-dep+1;
+  if(china<dep){const n=dep-local;return{text:n<=0?UI.flyOut:n===1?UI.cdTomorrow:UI.t(UI.cdDays,{n})};}
+  if(china>home)return{text:UI.back};
+  const day=UI.t(UI.dayOf,{d:china-dep+1,n:total});
+  if(china===dep)return{text:UI.flyOut,day};
+  if(china===home)return{text:UI.flyHome,day};
+  let city=null;for(const c of CITIES)if(china>=dnum(STAY[c.id]))city=c;
+  return{text:UI.t(UI.nowIn,{name:city.name}),day,city:city.id};
+}
+function showStatus(){
+  const st=tripStatus();
+  $('count').innerHTML=`<b>${esc(st.text)}</b>${st.day?` <span>· ${esc(st.day)}</span>`:''}`;
+  document.querySelectorAll('#route li').forEach((li,i)=>li.classList.toggle('now',CITIES[i].id===st.city));
+  document.querySelectorAll('#nav a[data-city]').forEach(a=>{a.classList.toggle('now',a.dataset.city===st.city);a.title=a.dataset.city===st.city?UI.nowChip:'';});
+}
+showStatus();setInterval(showStatus,60e3);
+
+/* ---------- local time and current weather in each city (Open-Meteo, no key needed) ---------- */
+const TZ={hk:'Asia/Hong_Kong',sz:'Asia/Shanghai',gz:'Asia/Shanghai',sh:'Asia/Shanghai'};
+function cityTime(c){
+  const tz=TZ[c.id],d=new Date();
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+  const H=+parts.find(p=>p.type==='hour').value,M=parts.find(p=>p.type==='minute').value;
+  const time=window.TRIP_LANG==='fr'?`${H} h ${M}`:`${(H%12)||12}:${M} ${H<12?'AM':'PM'}`;
+  const diff=(480+d.getTimezoneOffset())/60,h=Math.abs(diff),hs=Number.isInteger(h)?String(h):String(h).replace('.',window.TRIP_LANG==='fr'?',':'.');
+  const rel=diff===0?UI.same:UI.t(diff>0?UI.ahead:UI.behind,{h:hs});
+  return UI.t(UI.localTime,{time,name:c.name})+' ('+rel+')';
+}
+function wxText(w){
+  if(!w)return '';const c=w.weather_code,day=w.is_day!==0;let k,e;
+  if(c===0){k='0';e=day?'☀️':'🌙';}else if(c===1){k='1';e=day?'🌤️':'🌙';}else if(c===2){k='2';e='⛅';}else if(c===3){k='3';e='☁️';}
+  else if(c===45||c===48){k='fog';e='🌫️';}else if(c>=51&&c<=57){k='drizzle';e='🌧️';}else if(c===65||c===67){k='heavyrain';e='🌧️';}else if(c>=61&&c<=67){k='rain';e='🌧️';}
+  else if(c>=71&&c<=77||c===85||c===86){k='snow';e='🌨️';}else if(c===82){k='heavyshowers';e='🌦️';}else if(c>=80&&c<=82){k='showers';e='🌦️';}else if(c>=95){k='storm';e='⛈️';}
+  else return Math.round(w.temperature_2m)+' °C';
+  return `${e} ${Math.round(w.temperature_2m)} °C, ${UI.wx[k]}`;
+}
+let WX={},wxAt=0;
+function loadWeather(){
+  if(Date.now()-wxAt<20*60e3)return;wxAt=Date.now();
+  const pts=CITIES.map(c=>c.places.find(p=>p.hotel)||c.places[0]);
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+pts.map(p=>p.lat.toFixed(3)).join(',')+'&longitude='+pts.map(p=>p.lng.toFixed(3)).join(',')+'&current=temperature_2m,weather_code,is_day&timezone=auto';
+  fetch(url).then(r=>r.ok?r.json():Promise.reject()).then(j=>{const a=Array.isArray(j)?j:[j];CITIES.forEach((c,i)=>{if(a[i]&&a[i].current)WX[c.id]=a[i].current;});showLive();}).catch(()=>{wxAt=Date.now()-15*60e3;});
+}
+function showLive(){
+  CITIES.forEach(c=>{const p=document.querySelector(`[data-live="${c.id}"]`);if(!p)return;
+    const w=wxText(WX[c.id]);p.innerHTML=`<span>🕐 ${esc(cityTime(c))}</span>${w?`<span>${esc(w)}</span>`:''}`;});
+}
+showLive();loadWeather();setInterval(()=>{showLive();loadWeather();},30e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){showLive();loadWeather();showStatus();}});
+
 /* ---------- offline install ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('sw.js').then(()=>{
+  // a page that was already running offline is told when a newer version of the site has been saved
+  // (the very first install also takes control of the page: that one is not an update)
+  let hadController=!!navigator.serviceWorker.controller,shown=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    const was=hadController;hadController=true;if(!was||shown)return;shown=true;
+    const b=el(`<div class="update" role="status"><span>${esc(UI.update)}</span><button type="button">${esc(UI.updateBtn)}</button></div>`);
+    b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);
+  });
+  navigator.serviceWorker.register('sw.js').then(reg=>{
     navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='cached')$('sidefoot').textContent=UI.saved+' · '+UI.foot;});
+    // look for a new version whenever the app comes back to the screen, and every half hour
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
+    setInterval(()=>reg.update().catch(()=>{}),30*60e3);
   }).catch(()=>{});
   navigator.serviceWorker.ready.then(r=>{if(r.active)r.active.postMessage('status');}).catch(()=>{});
 }
