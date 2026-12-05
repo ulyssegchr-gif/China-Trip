@@ -6,6 +6,7 @@ const REF=47.6; // metres per pixel that the styling was tuned on
 const C={water:'#182658',land:'#212e41',urban:'#2a374a',green:'#1c3f45',r1:'#5d6b86',r2:'#4e5c76',r3:'#45526a',r4:'#3a4659'};
 const PIN=(fill,hole)=>`<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.2 12 32 12 32s12-11.8 12-20.3C24 5.2 18.6 0 12 0z" fill="${fill}"/><circle cx="12" cy="11.6" r="4.6" fill="${hole}"/></svg>`;
 const LOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+const UI=window.TRIP_UI;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ramp=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
@@ -62,13 +63,13 @@ window.TripGeo=Geo;
 window.CityMap=class CityMap{
   constructor(root,city,toast){
     this.city=city;this.toast=toast;this.root=root;
-    root.innerHTML=`<div class="map"><canvas role="img" aria-label="Map of ${esc(city.name)} with streets, green areas, every metro line and the places Ulysse will visit"></canvas>
-      <div class="loading">Loading streets…</div><div class="pins"></div>
+    root.innerHTML=`<div class="map"><canvas role="img" aria-label="${esc(UI.t(UI.mapAria,{name:city.name}))}"></canvas>
+      <div class="loading">${esc(UI.loading)}</div><div class="pins"></div>
       <div class="views">${city.labels.map(([v,l],i)=>`<button data-v="${v}" class="${i?'':'on'}">${esc(l)}</button>`).join('')}</div>
-      <div class="ctrl"><button class="zin" aria-label="Zoom in">+</button><button class="zout" aria-label="Zoom out">−</button><button class="loc" aria-label="Show where I am" title="Show where I am">${LOC}</button></div>
+      <div class="ctrl"><button class="zin" aria-label="${esc(UI.zin)}">+</button><button class="zout" aria-label="${esc(UI.zout)}">−</button><button class="loc" aria-label="${esc(UI.loc)}" title="${esc(UI.loc)}">${LOC}</button></div>
       <div class="scale"></div><div class="card" hidden></div></div>
       <div class="below"><div><h2>${esc(city.legendTitle)}</h2><ul class="legend"></ul></div>
-      <div><h2>On the map</h2><ul class="stops">${city.places.map((p,i)=>`<li><button data-i="${i}" class="${p.hotel?'h':''}">${esc(p.n)}<span>${esc(p.hotel?'Hotel':(p.k.split(' · ')[1]||p.k))}</span></button></li>`).join('')}</ul>
+      <div><h2>${esc(UI.onMap)}</h2><ul class="stops">${city.places.map((p,i)=>`<li><button data-i="${i}" class="${p.hotel?'h':''}">${esc(p.n)}<span>${esc(p.hotel?UI.hotel:(p.k.split(' · ')[1]||p.k))}</span></button></li>`).join('')}</ul>
       <p class="note">${city.note}</p></div></div>`;
     const q=s=>root.querySelector(s);
     this.mapEl=q('.map');this.cv=q('canvas');this.ctx=this.cv.getContext('2d');this.card=q('.card');this.pinsEl=q('.pins');this.viewsEl=q('.views');this.scaleEl=q('.scale');this.loadingEl=q('.loading');this.legendEl=q('.legend');
@@ -89,7 +90,7 @@ window.CityMap=class CityMap{
     this.ro.observe(this.mapEl);
     Geo.subs.add(()=>this.onGeo());
     this.dataPromise=loadData(city).then(g=>{this.geo=g;this.legend(g.metro);if(this.visible){this.setup();this.queue();}this.loadingEl.hidden=true;})
-      .catch(()=>{this.failed=true;this.loadingEl.textContent='Map data could not load. Pins still work.';});
+      .catch(()=>{this.failed=true;this.loadingEl.textContent=UI.mapFail;});
   }
   resize(){ // keep the same centre and scale when the window changes size or the phone rotates
     const w=this.mapEl.clientWidth,h=this.mapEl.clientHeight;if(!w||!h||(w===this.W&&h===this.H))return;
@@ -218,12 +219,15 @@ window.CityMap=class CityMap{
   showCard(p){
     this.active=p;this.places.forEach(q=>q.el.classList.toggle('on',q===p));
     const P=window.TripPhotos,ph=!!(P&&p.w&&P.peek(p.w)!==null);
-    this.card.innerHTML=`${ph?'<div class="ph"></div>':''}<div class="tx"><h3>${esc(p.n)}</h3><div class="k">${esc(p.k)}</div><p>${esc(p.d)}</p></div>`;
+    // its Wikipedia article: in the reader's language when there is one, otherwise in English or Chinese (said in the link)
+    const wk=p.wk?`<a class="wk" href="${esc(p.wk[0])}" target="_blank" rel="noopener">${esc(UI.wiki+(window.TRIP_LANG==='fr'?'\u00a0: ':': ')+p.wk[1])}${esc((UI.inLang||{})[p.wk[2]]||'')}<span aria-hidden="true"> ↗</span></a>`:'';
+    this.card.innerHTML=`${ph?'<div class="ph"></div>':''}<div class="tx"><h3>${esc(p.n)}</h3><div class="k">${esc(p.k)}</div><p>${esc(p.d)}</p>${wk}</div>`;
     this.card.classList.toggle('hasph',ph);this.card.hidden=false;this.placeCard();
     if(ph){const box=this.card.querySelector('.ph');
       P.fill(box,p.w,false,()=>{if(this.active!==p)return;if(box.classList.contains('none')){box.remove();this.card.classList.remove('hasph');}this.placeCard();});}
   }
-  hideCard(){if(this.locked)return;this.active=null;this.card.hidden=true;this.places.forEach(q=>q.el.classList.remove('on'));}
+  hideSoon(){clearTimeout(this.hideT);this.hideT=setTimeout(()=>this.hideCard(),260);} // time to move the mouse onto the card and its link
+  hideCard(){clearTimeout(this.hideT);if(this.locked)return;this.active=null;this.card.hidden=true;this.places.forEach(q=>q.el.classList.remove('on'));}
   focusPlace(i){ // used by the stop list and the guide's "show on map" buttons
     const p=this.places[i];if(!p)return;
     const go=()=>{const k=Math.max(this.T.k,6*this.mpu/REF),t=d3.zoomIdentity.translate(this.W/2,this.H/2+60).scale(k).translate(-p.x,-p.y);
@@ -238,13 +242,13 @@ window.CityMap=class CityMap{
   onGeo(){
     const b=this.root.querySelector('.loc');b.classList.toggle('on',Geo.watch!==null);
     if(!this.visible)return;
-    if(Geo.err==='denied'){this.toast('Location is turned off for this app. Allow it in your browser or phone settings to see the blue dot.');Geo.stop();return;}
+    if(Geo.err==='denied'){this.toast(UI.locOff);Geo.stop();return;}
     if(Geo.pos&&!this.followed&&Geo.watch!==null){
       this.followed=true;
       if(this.inside(Geo.pos)){const [x,y]=this.proj([Geo.pos.lng,Geo.pos.lat]),k=Math.max(this.T.k,4*this.mpu/REF);
         this.sel.transition().duration(800).call(this.zoom.transform,d3.zoomIdentity.translate(this.W/2,this.H/2).scale(k).translate(-x,-y));}
       else{const c=this.places.find(p=>p.hotel)||this.places[0],km=d3.geoDistance([Geo.pos.lng,Geo.pos.lat],[c.lng,c.lat])*6371;
-        this.toast(`You're about ${km<100?Math.round(km):Math.round(km/10)*10} km from ${this.city.name}. The blue dot appears once you're inside this map.`);}
+        this.toast(UI.t(UI.far,{km:km<100?Math.round(km):Math.round(km/10)*10,name:this.city.name}));}
     }
     this.queue();
   }
@@ -408,8 +412,10 @@ window.CityMap=class CityMap{
   }
   bind(){
     const P=this.places,pe=this.pinsEl;
-    pe.addEventListener('pointerover',e=>{const b=e.target.closest('.pin');if(b&&e.pointerType==='mouse'&&!this.locked)this.showCard(P[b.dataset.i]);});
-    pe.addEventListener('pointerout',e=>{const b=e.target.closest('.pin');if(b&&e.pointerType==='mouse')this.hideCard();});
+    pe.addEventListener('pointerover',e=>{const b=e.target.closest('.pin');if(b&&e.pointerType==='mouse'&&!this.locked){clearTimeout(this.hideT);if(this.active!==P[b.dataset.i])this.showCard(P[b.dataset.i]);}});
+    pe.addEventListener('pointerout',e=>{const b=e.target.closest('.pin');if(b&&e.pointerType==='mouse')this.hideSoon();});
+    this.card.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')clearTimeout(this.hideT);});
+    this.card.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')this.hideSoon();});
     pe.addEventListener('click',e=>{const b=e.target.closest('.pin');if(!b)return;const p=P[b.dataset.i];if(this.locked&&this.active===p){this.locked=false;this.hideCard();}else{this.locked=false;this.showCard(p);this.locked=true;this.revealPin(p);}});
     pe.addEventListener('focusin',e=>{const b=e.target.closest('.pin');if(b)this.showCard(P[b.dataset.i]);});
     this.cv.addEventListener('click',()=>{this.locked=false;this.hideCard();});
@@ -420,8 +426,8 @@ window.CityMap=class CityMap{
     this.root.querySelector('.loc').onclick=()=>{
       if(Geo.watch!==null&&Geo.pos&&this.inside(Geo.pos)){this.followed=false;this.onGeo();return;}
       if(Geo.watch!==null){Geo.stop();return;}
-      if(!window.isSecureContext){this.toast('The blue dot needs the installed app (or an https link).');return;}
-      this.followed=false;Geo.start(err=>{if(err==='unsupported')this.toast('This browser cannot share your location.');else this.toast('Finding you…');});
+      if(!window.isSecureContext){this.toast(UI.needHttps);return;}
+      this.followed=false;Geo.start(err=>{if(err==='unsupported')this.toast(UI.noGeo);else this.toast(UI.finding);});
     };
     this.root.querySelector('.stops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;this.mapEl.scrollIntoView({behavior:reduce()?'auto':'smooth',block:'center'});this.focusPlace(+b.dataset.i);});
   }

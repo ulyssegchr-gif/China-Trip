@@ -3,11 +3,22 @@
 const $=id=>document.getElementById(id),esc=window.TRIP_ESC,PIN=window.TRIP_PIN;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow=()=>matchMedia('(max-width:900px)').matches;
-const CITIES=TRIP.cities;
+const CITIES=TRIP.cities,UI=window.TRIP_UI;
 let toastTimer=0;
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4200);}
 
+/* ---------- language: French by default, English on request; the choice is remembered on this device ---------- */
+function setLang(l){if(l===window.TRIP_LANG)return;try{localStorage.setItem('trip-lang',l);}catch(e){}location.reload();}
+function langSwitch(id){const g=$(id);if(!g)return;g.setAttribute('aria-label',UI.langLabel);
+  g.innerHTML=['fr','en'].map(l=>`<button type="button" lang="${l}" data-l="${l}" aria-pressed="${l===window.TRIP_LANG}">${l.toUpperCase()}</button>`).join('');
+  g.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLang(b.dataset.l);});}
+langSwitch('lang');langSwitch('lang2');
+
 /* ---------- landing ---------- */
+document.querySelector('.land-dates').textContent=UI.landDates;document.querySelector('.land-sub').textContent=UI.landSub;
+$('enter').firstChild.textContent=UI.enter+' ';
+document.querySelector('.brand small').textContent=UI.landDates;
+document.querySelector('.brand').setAttribute('aria-label',UI.home);$('menu').setAttribute('aria-label',UI.menu);$('flag').setAttribute('aria-label',UI.flag);
 $('route').innerHTML=CITIES.map((c,i)=>`<li style="animation-delay:${600+i*110}ms"><a href="#${c.slug}"><b>${esc(c.name)}</b><small>${esc(c.dates)}</small></a></li>`).join('');
 let wave=null;
 function landingOn(){ $('landing').hidden=false; if(!wave)wave=waveFlag($('flag')); else wave.start(); }
@@ -17,11 +28,11 @@ drawFlag($('miniflag').getContext('2d'),0,0,60,40);
 /* ---------- side bar ---------- */
 const ICON_HOME='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 const ICON_INFO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
-$('nav').innerHTML=`<a href="#home" data-r="home"><span class="ic">${ICON_HOME}</span><span class="t">Home</span></a>
-  <a href="#the-trip" data-r="the-trip"><span class="ic">${ICON_INFO}</span><span class="t">The trip<small>Route, dates &amp; this app</small></span></a><hr>`+
-  CITIES.map(c=>`<a href="#${c.slug}" data-r="${c.slug}" data-city="${c.id}"><span class="ic">${c.short}</span><span class="t">${esc(c.name)}<small>${esc(c.dates)} · ${c.nights} nights</small></span></a>
-  <div class="sub" data-sub="${c.id}" hidden><a href="#${c.slug}" data-r="${c.slug}">Map</a><a href="#${c.slug}-guide" data-r="${c.slug}-guide">Guide</a></div>`).join('');
-$('sidefoot').textContent='Map data © OpenStreetMap contributors · Photos: Wikimedia Commons';
+$('nav').innerHTML=`<a href="#home" data-r="home"><span class="ic">${ICON_HOME}</span><span class="t">${esc(UI.home)}</span></a>
+  <a href="#the-trip" data-r="the-trip"><span class="ic">${ICON_INFO}</span><span class="t">${esc(UI.trip)}<small>${esc(UI.tripNav)}</small></span></a><hr>`+
+  CITIES.map(c=>`<a href="#${c.slug}" data-r="${c.slug}" data-city="${c.id}"><span class="ic">${c.short}</span><span class="t">${esc(c.name)}<small>${esc(c.dates)} · ${c.nights} ${esc(UI.nights)}</small></span></a>
+  <div class="sub" data-sub="${c.id}" hidden><a href="#${c.slug}" data-r="${c.slug}">${esc(UI.map)}</a><a href="#${c.slug}-guide" data-r="${c.slug}-guide">${esc(UI.guide)}</a></div>`).join('');
+$('sidefoot').textContent=UI.foot;
 function setDrawer(open){document.body.classList.toggle('drawer',open);$('menu').setAttribute('aria-expanded',open);}
 $('menu').onclick=()=>setDrawer(!document.body.classList.contains('drawer'));
 $('scrim').onclick=()=>setDrawer(false);
@@ -31,18 +42,18 @@ $('side').addEventListener('touchend',e=>{if(sx!==null&&e.changedTouches[0].clie
 
 /* ---------- pages ---------- */
 const pages=$('pages'),maps={};
-const keyHtml=`<div class="key"><span>${PIN('#e5372f','#fff')}Ulysse's hotel</span><span>${PIN('#fff','#10183a')}Places he plans to visit</span></div>`;
+const keyHtml=`<div class="key"><span>${PIN('#e5372f','#fff')}${esc(UI.keyHotel)}</span><span>${PIN('#fff','#10183a')}${esc(UI.keyPlaces)}</span></div>`;
 function el(html){const d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild;}
-const before=el(`<section class="page" data-page="the-trip" hidden><header class="phead"><div><h1>The trip</h1><p class="sub">Hong Kong → Shenzhen → Guangzhou → Shanghai · 12 May – 2 June 2027</p></div></header>
+const before=el(`<section class="page" data-page="the-trip" hidden><header class="phead"><div><h1>${esc(UI.trip)}</h1><p class="sub">${esc(UI.tripSub)}</p></div></header>
   <div class="guide"><article>${TRIP.tripPage}</article>
-  <aside class="facts"><h3>At a glance</h3><dl><dt>Traveller</dt><dd>Ulysse</dd><dt>Dates</dt><dd>12 May – 2 June 2027</dd>${CITIES.map(c=>`<dt>${esc(c.name)} · ${c.nights} nights</dt><dd>${esc(c.dates)} · ${esc(c.hotel)}</dd>`).join('')}<dt>In total</dt><dd>${CITIES.reduce((a,c)=>a+c.nights,0)} nights in 4 cities</dd></dl></aside></div></section>`);
+  <aside class="facts"><h3>${esc(UI.glance)}</h3><dl><dt>${esc(UI.traveller)}</dt><dd>Ulysse</dd><dt>${esc(UI.datesL)}</dt><dd>${esc(UI.datesV)}</dd>${CITIES.map(c=>`<dt>${esc(c.name)} · ${c.nights} ${esc(UI.nights)}</dt><dd>${esc(c.dates)} · ${esc(c.hotel)}</dd>`).join('')}<dt>${esc(UI.total)}</dt><dd>${esc(UI.t(UI.totalV,{n:CITIES.reduce((a,c)=>a+c.nights,0)}))}</dd></dl></aside></div></section>`);
 pages.appendChild(before);
 CITIES.forEach(c=>{
   const s=el(`<section class="page" data-page="${c.slug}" data-city="${c.id}" hidden>
     <header class="phead"><div><h1>${esc(c.name)}<span class="zh">${c.zh}</span></h1><p class="sub">${esc(c.sub)}</p></div>
-      <div class="headright"><nav class="tabs" aria-label="${esc(c.name)} views"><i></i><a href="#${c.slug}" data-tab="map">Map</a><a href="#${c.slug}-guide" data-tab="guide">Guide</a></nav>${keyHtml}</div></header>
+      <div class="headright"><nav class="tabs" aria-label="${esc(UI.t(UI.views,{name:c.name}))}"><i></i><a href="#${c.slug}" data-tab="map">${esc(UI.map)}</a><a href="#${c.slug}-guide" data-tab="guide">${esc(UI.guide)}</a></nav>${keyHtml}</div></header>
     <div class="pane-map"></div>
-    <div class="pane-guide guide" hidden><article>${c.guide}</article><aside class="facts"><h3>At a glance</h3><dl>${c.facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></aside></div>
+    <div class="pane-guide guide" hidden><article>${c.guide}</article><aside class="facts"><h3>${esc(UI.glance)}</h3><dl>${c.facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></aside></div>
   </section>`);
   pages.appendChild(s);
   s.querySelector('.pane-guide').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;pendingFocus={city:c.id,i:+b.dataset.go};location.hash='#'+c.slug;});
@@ -66,12 +77,12 @@ function apply(route,from){
   // side bar state
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===route.r||!!(route.city&&a.dataset.city===route.city.id)));
   document.querySelectorAll('#nav .sub').forEach(s=>s.hidden=!(route.city&&s.dataset.sub===route.city.id));
-  if(route.r==='home'){landingOn();$('shell').hidden=true;document.title='China Trip';return;}
+  if(route.r==='home'){landingOn();$('shell').hidden=true;document.title=UI.docTitle;return;}
   landingOff();$('shell').hidden=false;
   const target=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):before;
   pages.querySelectorAll('.page').forEach(p=>{if(p!==target){p.hidden=true;const m=maps[p.dataset.city];if(m)m.hide();}});
   target.hidden=false;
-  document.title=route.city?`${route.city.name} · China Trip`:'The trip · China Trip';
+  document.title=(route.city?route.city.name:UI.trip)+' · '+UI.docTitle;
   if(route.city){
     const c=route.city,mapPane=target.querySelector('.pane-map'),guidePane=target.querySelector('.pane-guide');
     mapPane.hidden=route.tab!=='map';guidePane.hidden=route.tab!=='guide';target.querySelector('.key').hidden=route.tab!=='map';
@@ -113,7 +124,7 @@ if(window.TripPhotos)setTimeout(()=>TripPhotos.prefetch(CITIES),4000);
 /* ---------- offline install ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
   navigator.serviceWorker.register('sw.js').then(()=>{
-    navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='cached')$('sidefoot').textContent='Saved for offline use ✓ · Map data © OpenStreetMap contributors · Photos: Wikimedia Commons';});
+    navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='cached')$('sidefoot').textContent=UI.saved+' · '+UI.foot;});
   }).catch(()=>{});
   navigator.serviceWorker.ready.then(r=>{if(r.active)r.active.postMessage('status');}).catch(()=>{});
 }

@@ -66,7 +66,7 @@ function peek(w){ // what we already know without asking: a photo, null (none), 
   return unknown?undefined:null;
 }
 const fileUrl=v=>`https://${v.lang}.wikipedia.org/wiki/File:${encodeURIComponent(v.file)}`;
-function creditText(v){return 'Photo: '+[v.by||'Wikimedia Commons',v.lic].filter(Boolean).join(' · ');}
+function creditText(v){return ((window.TRIP_UI||{}).photo||'Photo: ')+[v.by||'Wikimedia Commons',v.lic].filter(Boolean).join(' · ');}
 /* Fill a photo box (an element with aspect-ratio set in CSS). link: make the credit a link to the file page. */
 function fill(box,w,link,onChange){
   if(!box||box.dataset.filled)return;box.dataset.filled='1';

@@ -118,7 +118,7 @@ a{color:#9fb4ff}
 @keyframes drop{0%{opacity:0;transform:translateY(-26px) scale(.6)}60%{opacity:1;transform:translateY(2px) scale(1.05)}100%{transform:none}}
 .me{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 0 0 rgba(10,132,255,.6),0 1px 4px rgba(0,0,0,.5);pointer-events:none;z-index:4;animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(10,132,255,.55),0 1px 4px rgba(0,0,0,.5)}70%{box-shadow:0 0 0 16px rgba(10,132,255,0),0 1px 4px rgba(0,0,0,.5)}100%{box-shadow:0 0 0 0 rgba(10,132,255,0),0 1px 4px rgba(0,0,0,.5)}}
-.card{position:absolute;z-index:5;width:min(300px,calc(100% - 24px));background:rgba(20,28,60,.97);border:1px solid #34427a;border-radius:12px;padding:0;overflow:hidden;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:cardin .2s var(--ease)}
+.card{position:absolute;z-index:5;width:min(300px,calc(100% - 24px));background:rgba(20,28,60,.97);border:1px solid #34427a;border-radius:12px;padding:0;overflow:hidden;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:cardin .2s var(--ease)}
 .card .tx{padding:12px 14px 13px}
 .card .ph{aspect-ratio:16/9}
 @media(max-width:600px){.card .ph{aspect-ratio:2/1}}
@@ -227,3 +227,17 @@ h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
   *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
+
+/* Wikipedia link on a pin's card */
+.card .wk{display:inline-block;margin-top:9px;font-size:13px;font-weight:600;color:#9fb4ff;text-decoration:none;border-bottom:1px solid rgba(159,180,255,.35);line-height:1.35}
+.card .wk:hover,.card .wk:focus-visible{color:#c8d4ff;border-bottom-color:#c8d4ff}
+/* language switch: home page (top right) and bottom of the menu */
+.lang{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.lang button{all:unset;cursor:pointer;font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.06em;color:#c3cbe2;padding:7px 12px;border-radius:999px;transition:background .2s,color .2s}
+.lang button[aria-pressed="true"]{background:#fff;color:#10183a}
+.lang button:hover:not([aria-pressed="true"]){color:#fff;background:rgba(255,255,255,.1)}
+.lang button:focus-visible{outline:2px solid #7f95e6;outline-offset:2px}
+.landing .lang{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:3}
+.side .lang{margin:10px 0 0 4px;align-self:flex-start}
+html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
+@media(max-width:600px){html[lang="fr"] .pc::after{content:"Carte →"}}

@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>/* language: French unless this visitor chose English (FR / EN switch) */
+(function(){var l='fr';try{if(localStorage.getItem('trip-lang')==='en')l='en';}catch(e){}window.TRIP_LANG=l;document.documentElement.lang=l;})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>China Trip</title>
-<meta name="description" content="Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai, May – June 2027: maps, metro lines, places and city guides.">
+<meta name="description" content="Suivez Ulysse à Hong Kong, Shenzhen, Canton et Shanghai, mai – juin 2027 : cartes, lignes de métro, lieux et guides des villes. Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai.">
 <meta name="theme-color" content="#10183a">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,13 +21,14 @@
 <body>
 <!-- Landing: the waving flag and the title -->
 <section id="landing" class="landing" aria-label="China Trip">
+  <div class="lang" id="lang" role="group"></div>
   <div class="land-inner">
     <canvas id="flag" class="flag" aria-label="Flag of the People's Republic of China" role="img"></canvas>
     <h1 class="land-title"><span class="big">CHINA</span> <span class="trip">Trip</span></h1>
-    <p class="land-dates">May – June ’27</p>
-    <p class="land-sub">Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai</p>
+    <p class="land-dates">Mai – juin ’27</p>
+    <p class="land-sub">Suivez Ulysse à Hong Kong, Shenzhen, Canton et Shanghai</p>
     <ol class="route" id="route"></ol>
-    <button class="enter" id="enter">Open the trip <span aria-hidden="true">→</span></button>
+    <button class="enter" id="enter">Découvrir le voyage <span aria-hidden="true">→</span></button>
   </div>
 </section>
 
@@ -35,6 +38,7 @@
     <a class="brand" href="#home" aria-label="Home"><canvas id="miniflag" class="miniflag" width="60" height="40"></canvas><span><b>CHINA Trip</b><small>May – June ’27</small></span></a>
     <nav id="nav" class="nav"></nav>
     <p class="side-foot" id="sidefoot"></p>
+    <div class="lang" id="lang2" role="group"></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <main id="main" class="main">
