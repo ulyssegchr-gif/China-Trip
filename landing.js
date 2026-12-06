@@ -1,6 +1,9 @@
 /* Landing page: the four cities at night (canvas) above an airport departures board.
    Heights follow the real towers (1 unit ≈ 2.1 m). The board's letters flip into place each time the page is shown. */
 (function(){
+const SH3D=new Image();SH3D.src='sh3d.webp';
+// Shanghai's office windows (x, top in landing units, then kind: tower*2+colour) and red beacon tips, measured on the baked models
+const SHW=[846.4,125.2,3,848,68.1,3,849.6,68.1,2,849.6,64.3,2,844.8,81.4,3,844.8,77.6,2,848,123.3,2,835.2,62.4,2,836.8,62.4,2,835.2,81.4,2,852.8,102.4,2,854.4,102.4,3,849.6,155.7,2,838.4,89,2,849.6,125.2,2,848,108.1,2,846.4,108.1,2,848,104.3,2,843.2,113.8,3,844.8,113.8,2,832,87.1,3,833.6,87.1,2,857.6,83.3,2,856,104.3,3,838.4,75.7,3,840,75.7,3,854.4,92.9,2,836.8,96.7,2,838.4,96.7,2,851.2,60.5,3,852.8,60.5,3,841.6,96.7,2,843.2,96.7,2,848,110,3,849.6,110,2,835.2,115.7,2,835.2,91,3,857.6,102.4,3,848,89,3,841.6,104.3,2,843.2,104.3,2,856,125.2,3,857.6,125.2,3,843.2,77.6,2,849.6,102.4,3,833.6,111.9,3,835.2,111.9,2,851.2,108.1,2,840,102.4,2,843.2,119.5,3,856,108.1,2,848,85.2,3,838.4,83.3,3,840,83.3,3,849.6,81.4,3,851.2,81.4,2,838.4,123.3,3,846.4,77.6,3,848,77.6,2,846.4,70,3,848,70,3,857.6,87.1,2,854.4,102.4,2,856,102.4,3,846.4,91,3,848,91,2,838.4,100.5,2,851.2,83.3,3,852.8,83.3,2,836.8,92.9,3,838.4,92.9,2,838.4,70,3,836.8,75.7,3,832,117.6,3,833.6,117.6,3,836.8,83.3,2,838.4,83.3,3,836.8,60.5,3,854.4,75.7,2,838.4,113.8,3,841.6,89,3,844.8,73.8,2,832,125.2,2,836.8,119.5,3,849.6,89,2,856,117.6,3,844.8,83.3,2,846.4,83.3,3,841.6,83.3,3,843.2,83.3,3,836.8,79.5,3,838.4,79.5,2,841.6,91,3,832,62.4,3,833.6,62.4,2,852.8,100.5,2,854.4,100.5,3,849.6,119.5,2,894.2,63,4,896.4,63,5,867.8,71,4,885.4,123,5,865.6,119,5,867.8,119,5,865.6,199,4,874.4,11,4,894.2,95,5,872.2,147,5,889.8,55,4,892,55,5,885.4,143,5,887.6,143,5,870,75,4,872.2,75,4,872.2,35,5,874.4,35,4,885.4,43,5,874.4,87,5,876.6,87,5,892,83,4,872.2,143,4,874.4,143,5,870,123,5,894.2,111,4,896.4,111,4,878.8,7,4,881,7,4,870,15,5,872.2,15,5,870,63,4,872.2,63,5,874.4,115,4,876.6,115,5,889.8,67,4,892,67,4,889.8,171,4,889.8,127,4,892,19,5,894.2,19,5,894.2,15,4,896.4,15,5,881,67,5,876.6,67,5,878.8,67,4,874.4,127,4,876.6,127,4,885.4,79,5,887.6,79,4,889.8,51,4,872.2,39,4,874.4,39,4,883.2,91,4,885.4,91,5,889.8,79,4,894.2,155,4,896.4,155,4,885.4,15,5,870,115,4,872.2,115,5,878.8,59,5,881,59,5,867.8,27,4,870,27,4,872.2,135,5,874.4,135,4,870,139,4,872.2,139,5,865.6,63,4,867.8,63,5,889.8,179,5,892,179,4,889.8,135,4,889.8,27,4,892,27,4,870,47,4,881,43,5,883.2,43,5,872.2,83,5,874.4,67,5,892,111,5,883.2,39,4,874.4,83,5,887.6,123,4,883.2,99,5,865.6,79,5,867.8,183,4,874.4,59,4,876.6,59,4,874.4,55,4,876.6,55,4,885.4,23,5,870,167,4,872.2,167,4,894.2,203,4,867.8,35,4,870,35,5,878.8,71,4,881,71,4,885.4,107,5,887.6,107,4,867.8,167,4,870,167,4,867.8,179,4,894.2,187,5,881,19,4,883.2,19,4,865.6,23,5,867.8,23,5,878.8,115,5,881,115,5,876.6,59,5,878.8,59,5,876.6,87,5,874.4,95,5,863.4,199,4,889.8,163,4,892,163,4,887.6,111,5,863.4,87,4,885.4,135,4,878.8,23,4,885.4,19,5,887.6,19,4,892,23,4,894.2,23,4,892,75,4,894.2,75,4,894.2,75,5,863.4,43,4,878.8,27,5,881,83,5,863.4,203,4,865.6,203,4,881,23,4,887.6,147,4,881,11,4,887.6,99,4,889.8,115,5,892,115,5,878.8,103,4,881,103,4,892,127,5,894.2,127,5,892,35,5,870,155,4,872.2,155,4,867.8,83,5,870,83,4,894.2,31,5,874.4,7,4,863.4,99,5,872.2,99,5,874.4,99,5,889.8,147,5,889.8,19,4,892,19,4,881,111,4,883.2,111,4,883.2,51,4,874.4,75,5,883.2,83,5,885.4,83,5,887.6,119,4,889.8,119,4,960,46.9,6,962,46.9,7,930,21.8,6,934,126.6,7,936,126.6,6,968,30.2,6,960,130.8,6,934,13.4,7,936,40.7,6,938,40.7,7,948,208.3,6,942,26,6,952,214.6,7,954,248.1,7,946,55.3,6,948,55.3,7,946,19.7,7,948,19.7,7,960,82.6,7,928,216.7,7,950,206.2,6,962,105.6,7,964,105.6,6,952,222.9,6,936,72.1,7,938,72.1,7,964,84.7,7,940,202,6,942,202,7,946,185.2,7,950,258.6,7,952,258.6,6,928,111.9,6,956,36.5,7,948,26,7,950,26,7,948,21.8,6,922,137,7,934,254.4,7,928,76.3,6,942,220.8,7,944,220.8,6,956,162.2,6,958,162.2,7,966,57.4,6,952,130.8,7],SHK={2:[.8,.95,'255,214,150'],3:[.8,.95,'255,226,180'],4:[1.5,.55,'235,242,255'],5:[1.5,.55,'255,238,205'],6:[1.3,.55,'220,240,255'],7:[1.3,.55,'235,245,235']},SHB=[[791.9,222.9],[845.0,199.1],[865.0,234.9],[894.8,234.9]];
 function makeSky(cv,opt){
   const ctx=cv.getContext('2d');let W=0,H=0,dpr=1,raf=0,t0=0,base=null,wins=[],stars=[];
   // 1 unit is about 2.1 m: every tower keeps its real height relative to the others
@@ -38,7 +41,7 @@ function makeSky(cv,opt){
   const SHS=[[295,0],[313,0],[313,150],[312,153],[310,155],[298,155],[296,153],[295,150]];
   const SZMID=[[280,291,88],[349,361,126],[364,377,98],[381,388,70],[413,425,116],[427,436,82],[462,474,104]];
   // where the landmarks stand: nothing low is drawn in front of these, and no window of a building behind shows through them
-  const LMX=[[50,80],[128,158],[184,206],[294,314],[320,340],[389,411],[438,462],[582,618],[652,676],[690,710],[772,808],[851,879],[878,910],[923,960]];
+  const LMX=[[50,80],[128,158],[184,206],[294,314],[320,340],[389,411],[438,462],[582,618],[652,676],[690,710],[762,826],[831,860],[860,901],[904,980]];
   const inLM=(a,b)=>LMX.some(([l,r])=>a<r+1&&b>l-1);
   const SHT=(()=>{const xl=h=>925+7*(h/300)**1.4,xr=h=>958-10*(h/300)**1.15;const L=[],R=[];for(let h=0;h<=292;h+=4)L.push([xl(h),h]);for(let h=300;h>=0;h-=4)R.push([xr(h),h]);return[...L,[xl(292)+2,295],...R];})();
   const sxl=h=>925+7*(h/300)**1.4,sxr=h=>958-10*(h/300)**1.15;
@@ -74,24 +77,14 @@ function makeSky(cv,opt){
     CL.forEach(cl=>row(cl,22,HMAX[cl.id],'#0b1331',5,.28));
     SZMID.forEach(([a,b,h])=>{const pts=[[a,0],[b,0],[b,h],[a,h]];fill(c,pts,'#0b1433');grid(c,pts,rnd()<.5?'255,220,165':'210,228,255',.38);});
     // towers with their own window lights
-    [[ICC,'200,228,255',.55],[IFC,'255,224,170',.42],[BOC,'225,235,255',.22],[KK,'255,220,160',.45],[SHS,'255,222,165',.42],[CRT,'235,242,255',.3],[PA,'255,226,175',.5],[CTF,'255,220,160',.45],[GIFC,'220,235,255',.35],[SWFC,'200,225,255',.4],[JM,'255,205,120',.35]]
+    [[ICC,'200,228,255',.55],[IFC,'255,224,170',.42],[BOC,'225,235,255',.22],[KK,'255,220,160',.45],[SHS,'255,222,165',.42],[CRT,'235,242,255',.3],[PA,'255,226,175',.5],[CTF,'255,220,160',.45],[GIFC,'220,235,255',.35]]
       .forEach(([pts,col,p])=>{fill(c,pts,SIL);grid(c,pts,col,p);});
-    c.globalCompositeOperation='destination-out';fill(c,HOLE,'#000');c.globalCompositeOperation='source-over';
-    // Shanghai Tower: round, tapering, with floor rings that show its curve
-    fill(c,SHT,SIL);c.save();path(c,SHT);c.clip();
-    const sg=c.createLinearGradient(925*S,0,958*S,0);sg.addColorStop(0,'rgba(10,16,40,.5)');sg.addColorStop(.38,'rgba(150,205,255,.28)');sg.addColorStop(.55,'rgba(110,160,230,.16)');sg.addColorStop(1,'rgba(4,8,24,.6)');c.fillStyle=sg;c.fillRect(920*S,GY-300*V,40*S,300*V);
-    for(let h=10;h<292;h+=9){const l=sxl(h),r=sxr(h),[cx,cy]=P((l+r)/2,h);c.beginPath();c.ellipse(cx,cy,(r-l)/2*S,(r-l)*.09*S,0,0,Math.PI);c.strokeStyle='rgba(190,225,255,.34)';c.lineWidth=.8;c.stroke();
-      if(rnd()<.85)for(let k=0;k<6;k++){const a=.25+k*.45;if(rnd()<.6){c.fillStyle='rgba(210,232,255,.55)';c.fillRect(cx-Math.cos(a)*(r-l)/2*S,cy+Math.sin(a)*(r-l)*.09*S-1.8*V,1.2*S,1.2*V);}}}
-    c.restore();
     // Canton Tower
     c.beginPath();for(let h=0;h<=216;h+=3)c.lineTo(...P(600-ct(h),h));for(let h=216;h>=0;h-=3)c.lineTo(...P(600+ct(h),h));c.fillStyle=SIL;c.fill();
     fill(c,[[599.2,216],[600.8,216],[600.3,285],[599.7,285]],SIL);
-    // Oriental Pearl: legs, columns, spheres, mast
-    c.strokeStyle=SIL;c.lineCap='round';
-    [[776,0,786,38],[804,0,794,38]].forEach(([a,b,x,y])=>{c.lineWidth=3.2*S;c.beginPath();c.moveTo(...P(a,b));c.lineTo(...P(x,y));c.stroke();});
-    [786,790,794].forEach(x=>{c.lineWidth=2.6*S;c.beginPath();c.moveTo(...P(x,0));c.lineTo(...P(x,125));c.stroke();});
-    fill(c,[[788,125],[792,125],[791.5,180],[788.5,180]],SIL);fill(c,[[789.4,180],[790.6,180],[790.2,223],[789.8,223]],SIL);
-    [[43,12.5],[125,11],[167,5]].forEach(([h,r])=>{c.beginPath();c.arc(...P(790,h),r*Math.min(S,V),0,7);c.fillStyle=SIL;c.fill();});
+    // Shanghai: the four landmarks are real 3D models, lit at night and baked into one picture in these same units
+    if(SH3D.complete&&SH3D.naturalWidth){c.drawImage(SH3D,760*S,GY-312*V,230*S,312*V);
+      for(let i=0;i<SHW.length;i+=3){const[w,hh,col]=SHK[SHW[i+2]];wins.push({x:SHW[i],h:SHW[i+1],w,hh,c:col,a:.8,on:rnd()<.55,cl:'sh'});}}
     // masts and spires
     fill(c,[[140.6,150],[141.6,150],[141.4,176],[140.9,176]],SIL);fill(c,[[143,146],[144,146],[143.8,171],[143.3,171]],SIL);
     fill(c,[[299.4,155],[300.6,155],[300.2,183],[299.8,183]],SIL);fill(c,[[307.4,155],[308.6,155],[308.2,183],[307.8,183]],SIL);
@@ -101,7 +94,7 @@ function makeSky(cv,opt){
       for(let x=cl.a-2;x<cl.b+2;x+=2.3){c.fillStyle=`rgba(255,${200+rnd()*40|0},140,${(.4+rnd()*.45).toFixed(2)})`;c.fillRect(x*S,GY-2.9*V,Math.max(.9,.6*S),Math.max(.9,.6*V));}});
     // light streaks on the water under the brightest towers, and under some windows
     [[65,'120,190,255',.5,2],[143,'235,242,255',.42,2],[195,'255,225,170',.45,1.6],[304,'255,222,165',.3,1.3],[330,'255,220,160',.35,1.4],[400,'255,226,170',.5,2],[450,'235,242,255',.35,1.5],
-     [600,'hue',.55,2.2],[664,'255,225,170',.4,1.6],[700,'220,235,255',.3,1.3],[790,'255,120,190',.6,2.2],[865,'255,200,110',.45,1.8],[894,'150,205,255',.42,1.8],[941,'130,220,255',.45,2]]
+     [600,'hue',.55,2.2],[664,'255,225,170',.4,1.6],[700,'220,235,255',.3,1.3],[793,'255,120,190',.6,2.4],[845,'255,200,110',.45,1.8],[880,'150,205,255',.42,1.8],[942,'130,220,255',.4,2.4]]
       .forEach(([x,col,a,w])=>streaks.push({x,c:col,a,w,l:.55+rnd()*.3,p:rnd()*6,cl:CL.find(q=>x>=q.a&&x<=q.b).id}));
     CL.forEach(cl=>{for(let i=0;i<16;i++)streaks.push({x:cl.a+4+rnd()*(cl.b-cl.a-8),c:rnd()<.75?'255,205,140':'200,220,255',a:.14+rnd()*.16,w:.9,l:.25+rnd()*.4,p:rnd()*6,cl:cl.id});});
     // a few boats crossing the harbour
@@ -133,7 +126,7 @@ function makeSky(cv,opt){
     c.drawImage(base,0,0,WW,H);
     const lit=Math.min(1,t/2.5);
     for(let i=0;i<wins.length;i++){const w=wins[i];if(Math.random()<.0005)w.on=!w.on;if(!w.on||i/wins.length>lit)continue;
-      c.fillStyle=`rgba(${w.c},${(api.now&&w.cl!==api.now?.28:.62)*(w.s?.75:1)})`;c.fillRect(w.x*S,GY-w.h*V,(w.w||1.4)*S,(w.s?1.25:1.7)*V);}
+      c.fillStyle=`rgba(${w.c},${(w.a||.62*(w.s?.75:1))*(api.now&&w.cl!==api.now?.45:1)})`;c.fillRect(w.x*S,GY-w.h*V,(w.w||1.4)*S,(w.hh||(w.s?1.25:1.7))*V);}
     const line=(pts,col,wd)=>{c.beginPath();pts.forEach(([x,h],i)=>{const[a,b]=P(x,h);i?c.lineTo(a,b):c.moveTo(a,b);});c.strokeStyle=col;c.lineWidth=wd;c.stroke();};
     const glow=(x,h,r,col)=>{const[a,b]=P(x,h),gg=c.createRadialGradient(a,b,0,a,b,r);gg.addColorStop(0,col);gg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gg;c.beginPath();c.arc(a,b,r,0,7);c.fill();};
     const bw=Math.max(.9,S*.85),dim=id=>api.now&&api.now!==id?.35:1;
@@ -162,23 +155,14 @@ function makeSky(cv,opt){
     line([[600,214],[600,285]],'rgba(235,240,255,.55)',bw*.9);
     line([[660,248],[668,248]],'rgba(255,235,200,.9)',bw*1.4);
     for(let h=0;h<190;h+=24)line([[692,h],[708,h+12],[692,h+24]],'rgba(225,235,255,.45)',bw*.8);
-    // SHANGHAI — Oriental Pearl spheres, Jin Mao's golden tiers, the SWFC opening, Shanghai Tower's twist
+    // SHANGHAI — a soft halo around the Oriental Pearl's spheres and the tops of the towers
     c.globalAlpha=dim('sh');
-    [[43,12.5],[125,11],[167,5]].forEach(([h,r])=>{const R=r*Math.min(S,V);glow(790,h,R*1.9,'rgba(255,90,175,.55)');const[a,b]=P(790,h);
-      c.fillStyle='rgba(255,120,190,.95)';c.beginPath();c.arc(a,b,R,0,7);c.fill();c.strokeStyle='rgba(255,230,245,.8)';c.lineWidth=.8;
-      for(const k of[-.45,0,.45]){c.beginPath();c.ellipse(a,b+k*R,R*Math.sqrt(1-k*k),R*.18,0,0,7);c.stroke();}});
-    for(const x of[786,790,794])line([[x,0],[x,125]],'rgba(255,210,235,.55)',bw*.7);line([[790,167],[790,223]],'rgba(255,210,235,.6)',bw*.6);
-    JMT.forEach(([a,b,w],i)=>{if(i>1)line([[865-w-.7,b],[865+w+.7,b]],'rgba(255,200,110,.8)',bw*.9);});
-    line([[865,JMT[15][1]+16],[865,200]],'rgba(255,215,140,.75)',bw*.8);glow(865,JMT[15][1]+9,7*S,'rgba(255,200,110,.5)');
-    {const L=[],R=[];for(let h=0;h<=234;h+=9){L.push([swl(h),h]);R.push([swr(h),h]);}L.push([swl(234),234]);R.push([swr(234),234]);line(L,'rgba(150,200,255,.6)',bw);line(R,'rgba(150,200,255,.6)',bw);}
-    c.beginPath();HOLE.forEach(([x,h],i)=>{const[a,b]=P(x,h);i?c.lineTo(a,b):c.moveTo(a,b);});c.closePath();c.strokeStyle='rgba(190,225,255,.95)';c.lineWidth=bw*1.2;c.stroke();
-    line([[swl(234),234],[swr(234),234]],'rgba(190,225,255,.9)',bw*1.3);glow(894,218,12*S,'rgba(150,205,255,.35)');
-    for(const[o,al]of[[0,.85],[.42,.3]]){const tw=[];for(let h=6;h<=292;h+=4){const l=sxl(h),r=sxr(h),a=(o+h/292*.33)*Math.PI*2,f=.5+.5*Math.cos(a);tw.push([l+(r-l)*f,h]);}
-      line(tw,`rgba(130,220,255,${al*(.65+.35*Math.sin(t*1.6))})`,bw*(o?1:1.3));}
-    line([[sxl(292),292],[sxl(292)+2,295],[sxr(292),292]],'rgba(170,225,255,.7)',bw);
-    glow(sxl(292)+5,295,10*S,'rgba(140,215,255,.5)');
+    glow(793,42,26*S,'rgba(255,80,170,'+(.22+.08*Math.sin(t*.9)).toFixed(3)+')');glow(793,127,22*S,'rgba(190,110,255,'+(.2+.08*Math.sin(t*.9+1)).toFixed(3)+')');
+    glow(880,228,16*S,'rgba(120,180,255,.20)');glow(942,288,16*S,'rgba(130,190,255,.20)');glow(845,172,11*S,'rgba(255,200,110,.22)');
+    // Shanghai's beacons: small, each blinking on its own rhythm
+    c.fillStyle='#ff3b30';SHB.forEach(([x,h],i)=>{if(Math.sin(t*(1.7+.37*i)+i*2.1)>.45){c.beginPath();c.arc(...P(x,h),.95*Math.max(1,S),0,7);c.fill();glow(x,h,4*Math.max(1,S),'rgba(255,60,48,.35)');c.fillStyle='#ff3b30';}});
     c.globalAlpha=1;
-    if(Math.sin(t*2)>.2){c.fillStyle='#ff3b30';for(const[x,h]of[[400,285],[600,285],[sxl(292)+2,296],[65,230],[790,223],[141,176],...beacons]){c.beginPath();c.arc(...P(x,h),1.7*Math.max(1,S),0,7);c.fill();}}
+    if(Math.sin(t*2)>.2){c.fillStyle='#ff3b30';for(const[x,h]of[[400,285],[600,285],[65,230],[141,176],...beacons]){c.beginPath();c.arc(...P(x,h),1.7*Math.max(1,S),0,7);c.fill();}}
     // a light mist over the feet of the towers
     const mist=c.createLinearGradient(0,GY-46*V,0,GY);mist.addColorStop(0,'rgba(80,66,130,0)');mist.addColorStop(1,'rgba(80,66,130,.18)');c.fillStyle=mist;c.fillRect(OX-20,GY-46*V,W+40,46*V);
     c.restore();
@@ -225,6 +209,7 @@ function makeSky(cv,opt){
   }
   const api={now:null,on:false,start(){cancelAnimationFrame(raf);api.on=true;t0=0;size();wins.forEach(w=>w.on=Math.random()<.6);raf=requestAnimationFrame(draw);},
     stop(){api.on=false;cancelAnimationFrame(raf);raf=0;},resize(){if(!api.on)return;size();if(!raf)raf=requestAnimationFrame(draw);}};
+  SH3D.addEventListener('load',()=>{if(api.on)size();});
   return api;
 }
 /* ---------- the departures board, in the site's language ---------- */
