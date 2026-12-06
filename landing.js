@@ -248,7 +248,7 @@ const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 const ABC='ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789';
 function makeBoard(root,slugs){
   const q=id=>root.querySelector(id),home=window.TRIP_LANG==='en'?'en':'fr';
-  let cell=20,mode='wide',lang=home,timer=0,state={today:0,phase:'before',n:0,city:null,day:''},still=()=>false;
+  let cell=20,mode='wide',lang=home,timer=0,held=false,state={today:0,phase:'before',n:0,city:null,day:''},still=()=>false;
   const total=()=>mode==='wide'?31:mode==='mid'?25:17;
   function measure(){const cs=getComputedStyle(root);return root.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;}
   function layout(cap){
@@ -288,15 +288,16 @@ function makeBoard(root,slugs){
     q('[data-next]').innerHTML=`<span>${left}</span><span>${s.day||H.dates}</span>`;
     const cells=[...root.querySelectorAll('.f')];
     cells.forEach(c=>{const r=c.closest('.brow'),rows=[...root.querySelectorAll('.brow')],row=rows.indexOf(r),col=[...r.querySelectorAll('.f')].indexOf(c);
-      c.start=row*3+Math.floor(col/2);c.n=0;c.max=c.dataset.t===' '?0:2+(Math.random()*3|0);c.textContent=anim?' ':c.dataset.t;});
-    clearInterval(timer);if(!anim)return;let step=0;
+      c.start=row*3+Math.floor(col/2);c.n=0;c.max=c.dataset.t===' '?0:2+(Math.random()*3|0);c.textContent=anim||held?' ':c.dataset.t;});
+    clearInterval(timer);if(!anim||held)return;let step=0;
     timer=setInterval(()=>{step++;let busy=0;for(const c of cells){if(step<c.start){busy++;continue;}if(c.n>c.max)continue;busy++;c.n++;
       const v=c.n>c.max?c.dataset.t:ABC[Math.random()*ABC.length|0];if(c.textContent!==v){c.textContent=v;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl');}}
       if(!busy)clearInterval(timer);},85);
   }
   return{layout,render,
     set(st){state=st;},
-    start(isStill){still=isStill;render(!still());},
+    hold(){held=true;clearInterval(timer);render(false);},   // blank tiles, waiting for the opening flag to leave
+    start(isStill){held=false;still=isStill;render(!still());},
     stop(){clearInterval(timer);}};
 }
 
@@ -323,9 +324,13 @@ window.TripLanding=(function(){
   }
   function status(s){const first=!st,changed=!st||st.today!==s.today||st.text!==s.text,refit=!!(st&&st.city)!==!!s.city;st=s;board.set(s);sky.now=s.city||null;
     if(on&&changed){if(refit||first){fit();sky.resize();}board.render(first&&!reduce());}}
-  // behind the opening flag nothing runs; the city lights up and the letters flip as the flag is pulled away
-  function start(){on=true;fit();const go=()=>{if(!on)return;fit();sky.start();board.start(reduce);land.classList.remove('intro');void land.offsetWidth;land.classList.add('intro');};
-    if(window.TripSplash&&TripSplash.active)TripSplash.onReveal(go);else{sky.start();board.start(reduce);}}
+  // behind the opening flag nothing runs; the city lights up as the flag is pulled away,
+  // and the letters only start to flip once the flag has completely gone
+  function start(){on=true;
+    if(window.TripSplash&&TripSplash.active){board.hold();fit();
+      TripSplash.onReveal(()=>{if(!on)return;fit();sky.start();land.classList.remove('intro');void land.offsetWidth;land.classList.add('intro');});
+      TripSplash.onDone(()=>{if(on)board.start(reduce);});}
+    else{fit();sky.start();board.start(reduce);}}
   function stop(){on=false;sky.stop();board.stop();}
   addEventListener('resize',()=>{if(!on)return;clearTimeout(rz);rz=setTimeout(()=>{fit();sky.resize();board.render(false);},150);});
   if(document.fonts)document.fonts.ready.then(()=>{if(on){fit();sky.resize();board.render(false);}});
