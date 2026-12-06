@@ -55,6 +55,17 @@ a.brow:focus-visible{box-shadow:0 0 0 2px #ffcf3f}
 .enter:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .enter span{display:inline-block;transition:transform .2s var(--ease)}.enter:hover span{transform:translateX(4px)}
 @media (max-width:400px){.enter{padding:9px 14px;font-size:14.5px}.ptitle b{gap:7px}}
+html.splashing,html.splashing body{overflow:hidden}
+.splash{position:fixed;inset:0;z-index:200;background:#c41d0f;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.splash.pulling{background:transparent}
+.splash canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.splash .skip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.45);background:rgba(60,0,0,.28);color:#fff;font:600 14px/1 var(--board,sans-serif);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .3s}
+.splash .skip:focus-visible{outline:2px solid #ffde00;outline-offset:2px}
+.splash.pulling .skip{opacity:0}
+.splash.fade{opacity:0;transition:opacity .5s}
+.splash.flat canvas{animation:sheen 3s ease-in-out infinite alternate}
+.splash.slide{background:transparent;transform:translateX(-110%);transition:transform 1s cubic-bezier(.6,0,.9,.4)}
+@keyframes sheen{from{filter:brightness(.92)}to{filter:brightness(1.08)}}
 /* entrance */
 .landing.intro .ld-head{animation:rise .9s .2s var(--ease) both}
 .landing.intro .panel{animation:rise .9s .45s var(--ease) both}
@@ -227,6 +238,25 @@ h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
 .timeline a{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-decoration:none;border:1px solid #34427a;border-radius:999px;padding:5px 12px;color:#dfe5f6}
 .timeline a:hover{border-color:#5367b0;background:#1f2b60}
 .src a{color:#9fb4ff}
+/* China at a glance, history and phrases on the trip page and in the guides */
+.guide .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:12px 0 6px}
+.guide .kv div{background:#141d45;border:1px solid #263264;border-radius:14px;padding:12px 14px}
+.guide .kv span{display:block;color:var(--mute);font-size:12.5px}
+.guide .kv b{display:block;font-size:19px;color:#fff;margin:2px 0 4px;letter-spacing:-.01em}
+.guide .kv small{display:block;color:#c3cbe0;font-size:13.5px;line-height:1.45}
+.guide .years{list-style:none;margin:12px 0;padding:0 0 0 18px;border-left:2px solid #2d3a72}
+.guide .years li{position:relative;margin:0 0 12px;padding-left:4px}
+.guide .years li::before{content:"";position:absolute;left:-25px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px #0c1330}
+.guide .years b{display:block;color:var(--gold);font-size:14px;font-weight:650;letter-spacing:.01em}
+.guide .years span{display:block;color:#d3d9ea;line-height:1.55}
+.guide .tbl{overflow-x:auto;margin:10px 0 6px;-webkit-overflow-scrolling:touch}
+.guide .phrases{border-collapse:collapse;width:100%;font-size:15px}
+.guide .phrases th,.guide .phrases td{text-align:left;padding:10px 12px;border-bottom:1px solid #263264;vertical-align:top}
+.guide .phrases thead th{color:var(--mute);font-size:12.5px;font-weight:600}
+.guide .phrases tbody th{color:#fff;font-weight:600;white-space:nowrap}
+.guide .phrases td b{display:block;color:#fff;font-size:17px;font-weight:600}
+.guide .phrases td small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.guide .phrases td small b{display:inline;font-size:13px;color:#dfe5f6}
 @media(max-width:1000px){.guide{grid-template-columns:minmax(0,1fr)}.facts{position:static;order:-1}}
 
 /* Home overview inside the app */
@@ -268,3 +298,4 @@ html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
   background:#1b2654;border:1px solid #3a4a8c;border-radius:14px;padding:10px 10px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;color:#e8ecf8;animation:updin .3s var(--ease)}
 @keyframes updin{from{opacity:0;transform:translate(-50%,8px)}}
 .update button{flex:none;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:650;font-size:14px;padding:9px 16px;cursor:pointer}
+@media(max-width:520px){.guide .phrases th,.guide .phrases td{padding:10px 6px}.guide .phrases tbody th{white-space:normal}.guide .phrases td b{font-size:16px}}
