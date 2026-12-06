@@ -44,7 +44,7 @@
   const FS=`precision highp float;
 uniform sampler2D tex;uniform vec2 res;uniform float s;uniform vec2 U;uniform float t;uniform float pt;uniform float dpr;
 const float PI=3.14159265;
-// a fold with a crisp crest: one face catches the light, the next falls into shade (like satin, not a smooth wave)
+// a fold with a rounded crest, a little fuller than a plain wave, like heavy satin
 float crease(float x,float k){float c=sin(x);return -sqrt(c*c+k);}
 // height of the cloth, in units of the screen's longer side: long folds running from bottom left to top right,
 // slightly curved, travelling with the wind, calm near the pole (left) and fuller towards the fly (right)
@@ -57,10 +57,9 @@ float H(vec2 q,float boost){
   float e1=.6+.4*smoothstep(-.4,.8,sin(u*3.3+v*2.-t*.35)),e2=.45+.55*smoothstep(-.3,.9,sin(u*4.7-v*3.1+t*.5+2.)),e3=.35+.65*smoothstep(0.,1.,sin(u*6.1+v*4.3-t*.6+4.));
   float amp=(.75+.25*smoothstep(-.1,.9,q.x/res.x))*boost;
   float h=0.;
-  h+=.55*crease(v*10.-t*1.2+.7*sin(u*2.2-t*.3),.06)*e1;
-  h+=.30*crease(v*19.-u*1.8-t*1.8+1.7,.03)*e2;
-  h+=.16*crease(v*31.+u*2.6-t*2.5+4.1,.025)*e3;
-  h+=.06*crease(v*52.-u*4.-t*3.2+.8,.03)*e2;
+  h+=.60*crease(v*8.-t*1.1+.7*sin(u*2.2-t*.3),.45)*e1;
+  h+=.30*crease(v*14.-u*1.6-t*1.6+1.7,.35)*e2;
+  h+=.12*crease(v*22.+u*2.2-t*2.1+4.1,.3)*e3;
   h+=.6*sin(u*2.6-v*3.-t*.8)+.35*sin(v*5.5+u*1.2-t*.6+2.5);                                      // broad billow of the whole cloth
   return h*amp;
 }
@@ -73,7 +72,7 @@ void main(){
   float local=pt<0.?0.:clamp((pt-.32*clamp(q.x/res.x,0.,1.3))/1.15,0.,1.);
   float boost=1.+1.4*local;
   // slope of the cloth from three samples
-  float e=1.5*dpr,L=max(res.x,res.y),R=L*.031;                     // R: how deep the folds are, in pixels
+  float e=1.5*dpr,L=max(res.x,res.y),R=L*.062;                     // R: how deep the folds are, in pixels
   float h=H(q,boost),hx=(H(q+vec2(e,0.),boost)-h)/e,hy=(H(q+vec2(0.,e),boost)-h)/e;
   vec2 g=vec2(hx,hy)*R;
   vec2 w=q+vec2(h*R*.35,h*R*.6);                                    // the folds bend the stars a little
@@ -90,15 +89,15 @@ void main(){
   float nh=max(dot(nrm,Hv),0.);
   // twill: fine diagonal threads that glint when they face the light
   float tw=sin((p.x-p.y*.9)*(2.*PI/(3.2*dpr)))*.5+.5;
-  float sheen=pow(nh,6.)*.22+pow(nh,60.)*(.85+.3*tw);              // a broad satin glow and a crisp line on each crest
-  float lv=clamp(.55+dif*1.7+.06*h,0.,1.);                           // light level, 0 deep fold, 1 lit face
+  float sheen=pow(nh,8.)*.22+pow(nh,30.)*(.5+.1*tw);              // a broad satin glow and a crisp line on each crest
+  float lv=clamp(.56+dif*1.9+.05*h,0.,1.);                           // light level, 0 deep fold, 1 lit face
   // colours measured on the photo: deep crimson in the folds, vivid red, a light rosy red on the crests
-  vec3 rs=vec3(.40,.02,.04),rm=vec3(.74,.05,.08),rl=vec3(.86,.15,.19),rp=vec3(.98,.47,.48);
+  vec3 rs=vec3(.40,.02,.04),rm=vec3(.74,.05,.08),rl=vec3(.86,.15,.19),rp=vec3(.96,.38,.40);
   vec3 ys=vec3(.62,.42,.0),ym=vec3(.99,.83,.04),yl=vec3(1.,.93,.33),yp=vec3(1.,.99,.78);
   vec3 cs=mix(rs,ys,y),cm=mix(rm,ym,y),cl=mix(rl,yl,y),cp=mix(rp,yp,y);
   vec3 c=lv<.55?mix(cs,cm,smoothstep(0.,.55,lv)):mix(cm,cl,smoothstep(.55,1.,lv));
-  c=mix(c,cp,clamp(sheen*.6,0.,.8));
-  c*=.975+.05*tw;
+  c=mix(c,cp,clamp(sheen*.55,0.,.6));
+  c*=.985+.03*tw;
   vec2 vn=p/res-.5;c*=1.-.18*dot(vn,vn);                            // a little darker towards the corners
   // the cloth casts a soft shadow on the page it uncovers
   float sh=pt<0.?0.:(1.-inside)*.42*(1.-smoothstep(0.,res.x*.09,w.x-edge));
