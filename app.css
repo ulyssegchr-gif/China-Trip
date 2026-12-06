@@ -14,33 +14,50 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 -apple-syste
 button{font:inherit;color:inherit}
 a{color:#9fb4ff}
 
-/* ---------- Landing ---------- */
-.landing{position:fixed;inset:0;z-index:30;display:grid;place-items:center;overflow:auto;
-  background:radial-gradient(120% 80% at 50% 8%,#1d2a63 0%,var(--page) 55%,var(--page2) 100%);
-  padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.land-inner{display:flex;flex-direction:column;align-items:center;text-align:center;width:min(760px,100%)}
-.flag{width:min(70vw,460px,52svh*1.5);aspect-ratio:3/2;display:block;view-transition-name:flag;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
-.land-title{margin:26px 0 0;line-height:.95;letter-spacing:-.02em;font-weight:800;font-size:clamp(46px,10vw,104px)}
-.land-title .big{letter-spacing:.06em}
-.land-title .trip{font-weight:300;color:#dfe5f6}
-.land-dates{margin:10px 0 0;font-size:clamp(18px,2.6vw,24px);color:var(--gold);letter-spacing:.04em;font-weight:600}
-.land-sub{margin:10px 0 0;font-size:clamp(15px,2vw,18px);color:#c3cbe2;max-width:34em}
-.route{list-style:none;margin:30px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}
-.route li{display:flex;align-items:center;gap:8px}
-.route li+li::before{content:"";width:18px;height:2px;background:linear-gradient(90deg,transparent,var(--red));border-radius:2px}
-.route a{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid #2d3a6e;border-radius:12px;padding:8px 14px;transition:background .2s,border-color .2s,transform .2s var(--ease)}
-.route a:hover,.route a:focus-visible{background:rgba(222,41,16,.14);border-color:var(--red);transform:translateY(-2px);outline:none}
-.route b{font-size:15px}.route small{color:var(--mute);font-size:12.5px}
-@media (max-width:600px){.route{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:360px}.route li+li::before{display:none}.route a{width:100%}}
-.enter{margin-top:30px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:17px;font-weight:650;padding:14px 26px;cursor:pointer;box-shadow:0 10px 26px rgba(222,41,16,.35);transition:transform .2s var(--ease),box-shadow .2s}
-.enter:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(222,41,16,.45)}
+/* ---------- Landing: the four cities at night above a departures board ---------- */
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(barlow-700.woff2) format("woff2")}
+.landing{position:fixed;inset:0;z-index:30;overflow-y:auto;overflow-x:hidden;background:#05070c;--board:"Barlow Condensed","Arial Narrow",sans-serif}
+.ld-sky{position:relative;height:56svh;min-height:210px;background:#03071a}
+.ld-sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ld-sky::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 86%,#05070c 100%)}
+.ld-head{position:absolute;z-index:2;left:0;right:0;top:0;text-align:center;padding:calc(max(18px,3.4svh) + env(safe-area-inset-top,0px)) 16px 0}
+.land-title{margin:0;font:700 clamp(44px,min(6.6vw,9svh),86px)/.9 var(--board);letter-spacing:.005em;text-shadow:0 2px 24px rgba(3,7,26,.9)}
+.land-title span{font-weight:500;color:#cfd4e2}
+.land-dates{margin:8px 0 0;color:#ffcf3f;font:600 clamp(18px,2vw,21px)/1 var(--board);letter-spacing:.07em;text-transform:uppercase}
+@media (max-width:560px){.ld-head{text-align:left;padding:calc(16px + env(safe-area-inset-top,0px)) 120px 0 max(16px,env(safe-area-inset-left,0px))}.land-title{font-size:46px}.land-dates{font-size:18px}}
+.ld-board{position:relative;z-index:2;margin-top:calc(-1 * var(--ov,0px));padding:0 max(4vw,12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(4vw,12px,env(safe-area-inset-left,0px))}
+.panel{position:relative;width:min(1000px,100%);margin:0 auto;background:linear-gradient(#0d0e11,#060607);border:1px solid #2c2f38;border-radius:12px;padding:clamp(10px,2vw,20px);box-shadow:0 30px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
+.ptitle{display:flex;justify-content:space-between;align-items:center;gap:10px 14px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid #22252d}
+.ptitle b{display:flex;align-items:center;gap:9px;white-space:nowrap;color:#ffcf3f;font:700 clamp(18px,2.2vw,24px)/1 var(--board);letter-spacing:.06em}
+.ptitle svg{width:1.15em;height:1.15em;flex:none}
+.cols{display:flex;gap:var(--g);color:#7d8496;font-size:12px;font-weight:600;margin:0 0 6px;padding:0 6px}
+.cols span{flex:none}
+.rows{display:flex;flex-direction:column}
+.brow{display:flex;gap:var(--g);padding:3px 6px;border-radius:8px;text-decoration:none;color:inherit}
+a.brow{transition:background .2s}
+a.brow:hover,a.brow:focus-visible{background:rgba(255,207,63,.1);outline:none}
+a.brow:focus-visible{box-shadow:0 0 0 2px #ffcf3f}
+.grp{display:flex;gap:2px;flex:none}
+.f{width:var(--c);height:calc(var(--c)*1.4);background:linear-gradient(#1c1d21 0 49%,#0b0b0d 49% 51%,#17181b 51%);border-radius:3px;display:grid;place-items:center;font:600 calc(var(--c)*.92)/1 var(--board);color:#f2efe6}
+.f.fl{animation:flap .16s ease-out}
+@keyframes flap{from{transform:scaleY(.55)}}
+.s-ok{color:#4cd07a}.s-go{color:#ffcf3f}.s-done{color:#ff5a4f}
+.panel[data-mode=narrow] .rows .grp:last-child .f{font-size:calc(var(--c)*.7)}
+.countrow{margin-top:10px;padding-top:8px;border-top:1px solid #22252d}
+.nextline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin:10px 6px 0;color:#cfd4e2;font-size:14.5px;line-height:1.35}
+.nextline b{color:#ffcf3f;font-weight:600}
+.nextline span:last-child{color:#8a91a3}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.enter{flex:none;border:0;border-radius:999px;background:#ffcf3f;color:#141414;font-size:15.5px;font-weight:650;padding:10px 18px;min-height:42px;cursor:pointer;box-shadow:0 8px 22px rgba(255,207,63,.22);transition:transform .2s var(--ease),box-shadow .2s}
+.enter:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(255,207,63,.32)}
+.enter:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .enter span{display:inline-block;transition:transform .2s var(--ease)}.enter:hover span{transform:translateX(4px)}
+@media (max-width:400px){.enter{padding:9px 14px;font-size:14.5px}.ptitle b{gap:7px}}
 /* entrance */
-.landing.intro .flag{animation:rise 1s var(--ease) both}
-.landing.intro .land-title{animation:rise .9s .25s var(--ease) both}
-.landing.intro .land-dates,.landing.intro .land-sub{animation:rise .9s .4s var(--ease) both}
-.landing.intro .route li{animation:rise .7s var(--ease) both}
-.landing.intro .enter{animation:rise .8s 1s var(--ease) both}
+.landing.intro .ld-head{animation:rise .9s .2s var(--ease) both}
+.landing.intro .panel{animation:rise .9s .45s var(--ease) both}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 
 /* ---------- Shell ---------- */
@@ -242,11 +259,7 @@ h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
 html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
 @media(max-width:600px){html[lang="fr"] .pc::after{content:"Carte →"}}
 
-/* countdown on the home page, and the city Ulysse is in during the trip */
-.land-count{margin:22px 0 0;display:inline-block;padding:7px 16px;border-radius:999px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.35);color:#ffe27a;font-size:15px}
-.land-count b{font-weight:650}.land-count span{color:#d9c27a}
-.landing.intro .land-count{animation:rise .8s .7s var(--ease) both}
-.route li.now a{border-color:var(--red);background:rgba(222,41,16,.18);box-shadow:0 0 0 3px rgba(222,41,16,.18)}
+/* the city Ulysse is in during the trip */
 .nav a.now .ic{box-shadow:0 0 0 2px var(--red)}
 /* local time and weather under each city's title */
 .phead .live{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 16px;color:#c3cbe2;font-size:14px}

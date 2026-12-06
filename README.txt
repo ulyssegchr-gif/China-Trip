@@ -23,3 +23,5 @@ appears at the bottom of the menu).
 
 Map data © OpenStreetMap contributors (ODbL). Photos from Wikipedia / Wikimedia Commons,
 credited on each photo.
+Title and departures-board lettering: Barlow Condensed © The Barlow Project Authors,
+SIL Open Font License 1.1 (see barlow-OFL.txt).

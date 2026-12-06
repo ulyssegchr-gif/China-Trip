@@ -7,6 +7,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>China Trip</title>
 <meta name="description" content="Suivez Ulysse à Hong Kong, Shenzhen, Canton et Shanghai, mai – juin 2027 : cartes, lignes de métro, lieux et guides des villes. Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="China Trip">
+<meta property="og:title" content="CHINA Trip · Mai – juin ’27">
+<meta property="og:description" content="Suivez Ulysse à Hong Kong, Shenzhen, Canton et Shanghai : cartes, lignes de métro et guides des villes.">
+<meta property="og:url" content="https://ulyssegchr-gif.github.io/China-Trip/">
+<meta property="og:image" content="https://ulyssegchr-gif.github.io/China-Trip/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CHINA Trip : Hong Kong, Shenzhen, Canton et Shanghai de nuit">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#10183a">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,20 +29,27 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="barlow-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<!-- Landing: the waving flag and the title -->
+<!-- Landing: the four cities at night above an airport departures board -->
 <section id="landing" class="landing" aria-label="China Trip">
   <div class="lang" id="lang" role="group"></div>
-  <div class="land-inner">
-    <canvas id="flag" class="flag" aria-label="Flag of the People's Republic of China" role="img"></canvas>
-    <h1 class="land-title"><span class="big">CHINA</span> <span class="trip">Trip</span></h1>
-    <p class="land-dates">Mai – juin ’27</p>
-    <p class="land-sub">Suivez Ulysse à Hong Kong, Shenzhen, Canton et Shanghai</p>
-    <p class="land-count" id="count"></p>
-    <ol class="route" id="route"></ol>
-    <button class="enter" id="enter">Découvrir le voyage <span aria-hidden="true">→</span></button>
+  <div class="ld-sky" id="ldsky">
+    <canvas id="skycv" role="img" aria-label=""></canvas>
+    <div class="ld-head" id="ldhead"><h1 class="land-title">CHINA <span>Trip</span></h1><p class="land-dates">Mai – juin ’27</p></div>
+  </div>
+  <div class="ld-board" id="ldboard">
+    <div class="panel" id="board">
+      <div class="ptitle"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span data-title>DÉPARTS · DEPARTURES</span></b>
+        <button class="enter" id="enter">Découvrir le voyage <span aria-hidden="true">→</span></button></div>
+      <div class="cols" data-cols aria-hidden="true"></div>
+      <div class="rows" data-rows></div>
+      <div class="countrow" data-count></div>
+      <p class="nextline" data-next></p>
+    </div>
   </div>
 </section>
 
@@ -55,6 +75,7 @@
 TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).forEach(t=>{t.src=t.src.split('/').pop();});</script>
 <script src="photos.js"></script>
 <script src="flag.js"></script>
+<script src="landing.js"></script>
 <script src="map.js"></script>
 <script src="app.js"></script>
 </body>

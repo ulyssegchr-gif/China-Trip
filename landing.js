@@ -1,0 +1,273 @@
+/* Landing page: the four cities at night (canvas) above an airport departures board.
+   Heights follow the real towers (1 unit ≈ 2.1 m). The board switches between French and English every 9 s. */
+(function(){
+function makeSky(cv,opt){
+  const ctx=cv.getContext('2d');let W=0,H=0,dpr=1,raf=0,t0=0,base=null,wins=[],stars=[];
+  // 1 unit is about 2.1 m: every tower keeps its real height relative to the others
+  const CL=[{id:'hk',n:'HONG KONG',a:20,b:232,lm:'ICC · Bank of China · IFC'},{id:'sz',n:'SHENZHEN',a:278,b:476,lm:'Ping An Finance Center'},
+            {id:'gz',n:'CANTON',a:520,b:722,lm:'Canton Tower'},{id:'sh',n:'SHANGHAI',a:762,b:988,lm:'Perle de l’Orient · Shanghai Tower'}];
+  const SIL='#0a1029';
+  let S=1,V=1,WW=0,GY=0,OX=0,seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const P=(x,h)=>[x*S,GY-h*V];
+  const path=(c,pts)=>{c.beginPath();pts.forEach(([x,h],i)=>{const[a,b]=P(x,h);i?c.lineTo(a,b):c.moveTo(a,b);});c.closePath();};
+  const fill=(c,pts,col)=>{path(c,pts);c.fillStyle=col;c.fill();};
+  function grid(c,pts,col,p,dx=3,dy=4.2,w=1.5,h=1.8){ // lit windows inside a building outline
+    c.save();path(c,pts);c.clip();const xs=pts.map(q=>q[0]),hs=pts.map(q=>q[1]);
+    for(let y=4;y<Math.max(...hs)-2;y+=dy)for(let x=Math.min(...xs)+1;x<Math.max(...xs)-1;x+=dx)if(rnd()<p){c.fillStyle=`rgba(${col},${(.45+rnd()*.5).toFixed(2)})`;c.fillRect(x*S,GY-y*V,w*S,h*V);}
+    c.restore();}
+  // the landmarks
+  const ICC=[[52,0],[78,0],[78,206],[76.5,212],[75,221],[73,230],[57,230],[55,221],[53.5,212],[52,206]];
+  const BOC=[[130,0],[156,0],[156,122],[141.5,154],[136,128],[136,100],[130,86]];
+  const IFC=[[186,0],[204,0],[204,180],[202,180],[202,188],[199.5,188],[199.5,195],[190.5,195],[190.5,188],[188,188],[188,180],[186,180]];
+  const PA=[[391,0],[409,0],[408.5,205],[406.5,232],[404.2,252],[402.3,268],[400.4,285],[399.6,285],[397.7,268],[395.8,252],[393.5,232],[391.5,205]];
+  const KK=[[322,0],[338,0],[338,196],[336.5,203],[330,207],[323.5,203],[322,196]];
+  const CTF=[[654,0],[674,0],[674,224],[672,236],[668,239],[668,248],[666,252],[662,252],[660,248],[660,239],[656,236],[654,224]];
+  const GIFC=[[692,0],[708,0],[708,196],[700,210],[692,196]];
+  // Jin Mao: 16 tiers, each one-eighth shorter than the one below, a small eave at each setback, then the crown and spire (421 m)
+  const JMT=[];{let h=0,hh=25;for(let i=0;i<16;i++){JMT.push([h,h+hh,11.5-i*.4]);h+=hh;hh*=7/8;}}
+  const JM=(()=>{const L=[];JMT.forEach(([a,b,w])=>L.push([865-w,a],[865-w,b-1.1],[865-w-.7,b]));
+    const top=JMT[15][1];L.push([865-5.2,top],[865-5.2,top+3],[865-4,top+3.6],[865-4,top+7],[865-2.8,top+7.6],[865-2.8,top+11],[865-1.5,top+11.6],[865-1,top+16],[865-.3,top+18],[865-.12,200]);
+    return[...L,...L.map(([x,y])=>[1730-x,y]).reverse()];})();
+  // SWFC seen from the Bund: a broad face that narrows gently, the trapezoid opening (wider at the top) under a thin top beam
+  const swl=h=>880+4.5*(h/234)**1.6,swr=h=>908-4.5*(h/234)**1.6;
+  const SWFC=(()=>{const L=[],R=[];for(let h=0;h<=234;h+=9)L.push([swl(Math.min(h,234)),Math.min(h,234)]);L.push([swl(234),234]);for(let i=L.length-1;i>=0;i--)R.push([1788-L[i][0],L[i][1]]);return[...L,...R];})();
+  const HOLE=[[887.6,228],[900.4,228],[897.6,206],[890.4,206]];
+  // Shenzhen: China Resources Tower ("Spring Bamboo") and Shun Hing Square join Ping An and KK100
+  const CRT=(()=>{const r=h=>10.5*Math.pow(Math.max(0,1-(h/187)**2.4),.55)*(1+.08*Math.sin(Math.min(1,h/90)*Math.PI/2));const L=[],R=[];for(let h=0;h<=186;h+=6)L.push([450-r(h),h]);L.push([450,187]);for(let h=186;h>=0;h-=6)R.push([450+r(h),h]);return[...L,...R];})();
+  const crr=h=>10.5*Math.pow(Math.max(0,1-(h/187)**2.4),.55)*(1+.08*Math.sin(Math.min(1,h/90)*Math.PI/2));
+  const SHS=[[295,0],[313,0],[313,150],[312,153],[310,155],[298,155],[296,153],[295,150]];
+  const SZMID=[[280,291,88],[349,361,126],[364,377,98],[381,388,70],[413,425,116],[427,436,82],[462,474,104]];
+  // where the landmarks stand: nothing low is drawn in front of these, and no window of a building behind shows through them
+  const LMX=[[50,80],[128,158],[184,206],[294,314],[320,340],[389,411],[438,462],[582,618],[652,676],[690,710],[772,808],[851,879],[878,910],[923,960]];
+  const inLM=(a,b)=>LMX.some(([l,r])=>a<r+1&&b>l-1);
+  const SHT=(()=>{const xl=h=>925+7*(h/300)**1.4,xr=h=>958-10*(h/300)**1.15;const L=[],R=[];for(let h=0;h<=292;h+=4)L.push([xl(h),h]);for(let h=300;h>=0;h-=4)R.push([xr(h),h]);return[...L,[xl(292)+2,295],...R];})();
+  const sxl=h=>925+7*(h/300)**1.4,sxr=h=>958-10*(h/300)**1.15;
+  const ct=h=>h<140?5+11*((140-h)/140)**2:5+4.5*((h-140)/76)**2;  // Canton Tower body to 216, mast to 285
+  function size(){
+    const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    GY=Math.round(H*opt.ground);const top=opt.top?opt.top():0,K=1.1,S0=W>=900?W/1000:W*.8/215;
+    V=Math.max(.05,Math.min(S0*K,(GY-top-(W>=900?26:34))/300));S=Math.min(S0,V/K);WW=1000*S;build();}
+  function build(){
+    seed=11;base=document.createElement('canvas');base.width=Math.round(WW*dpr);base.height=Math.round(H*dpr);const c=base.getContext('2d');c.scale(dpr,dpr);
+    c.beginPath();c.moveTo(...P(20,0));for(let x=20;x<=234;x+=4)c.lineTo(...P(x,26+80*Math.exp(-(((x-112)/56)**2))));c.lineTo(...P(234,0));c.fillStyle='#0a1233';c.fill();   // Victoria Peak
+    wins=[];
+    const row=(cl,hmin,hmax,col,gap,prob,front)=>{for(let x=cl.a;x<cl.b-6;){const w=8+rnd()*10,h=hmin+rnd()*(hmax-hmin);
+      if(front&&inLM(x,x+w)){x+=2;continue;}fill(c,[[x,0],[x+w,0],[x+w,h],[x,h]],col);
+      for(let y=7;y<h-5;y+=7)for(let wx=x+2.5;wx<x+w-2;wx+=3.6)if(rnd()<prob&&!inLM(wx,wx+1.4))wins.push({x:wx,h:y,on:rnd()<.6,c:rnd()<.8?'255,214,150':'205,225,255',cl:cl.id});
+      x+=w+gap+rnd()*gap;}};
+    const HMAX={hk:100,sz:84,gz:80,sh:72};
+    CL.forEach(cl=>row(cl,22,HMAX[cl.id],'#0b1331',5,.28));
+    SZMID.forEach(([a,b,h])=>{const pts=[[a,0],[b,0],[b,h],[a,h]];fill(c,pts,'#0b1433');grid(c,pts,rnd()<.5?'255,220,165':'210,228,255',.38);});
+    // towers with their own window lights
+    [[ICC,'200,228,255',.55],[IFC,'255,224,170',.42],[BOC,'225,235,255',.22],[KK,'255,220,160',.45],[SHS,'255,222,165',.42],[CRT,'235,242,255',.3],[PA,'255,226,175',.5],[CTF,'255,220,160',.45],[GIFC,'220,235,255',.35],[SWFC,'200,225,255',.4],[JM,'255,205,120',.35]]
+      .forEach(([pts,col,p])=>{fill(c,pts,SIL);grid(c,pts,col,p);});
+    c.globalCompositeOperation='destination-out';fill(c,HOLE,'#000');c.globalCompositeOperation='source-over';
+    // Shanghai Tower: round, tapering, with floor rings that show its curve
+    fill(c,SHT,SIL);c.save();path(c,SHT);c.clip();
+    const sg=c.createLinearGradient(925*S,0,958*S,0);sg.addColorStop(0,'rgba(10,16,40,.5)');sg.addColorStop(.38,'rgba(150,205,255,.28)');sg.addColorStop(.55,'rgba(110,160,230,.16)');sg.addColorStop(1,'rgba(4,8,24,.6)');c.fillStyle=sg;c.fillRect(920*S,GY-300*V,40*S,300*V);
+    for(let h=10;h<292;h+=9){const l=sxl(h),r=sxr(h),[cx,cy]=P((l+r)/2,h);c.beginPath();c.ellipse(cx,cy,(r-l)/2*S,(r-l)*.09*S,0,0,Math.PI);c.strokeStyle='rgba(190,225,255,.34)';c.lineWidth=.8;c.stroke();
+      if(rnd()<.85)for(let k=0;k<6;k++){const a=.25+k*.45;if(rnd()<.6){c.fillStyle='rgba(210,232,255,.55)';c.fillRect(cx-Math.cos(a)*(r-l)/2*S,cy+Math.sin(a)*(r-l)*.09*S-1.8*V,1.2*S,1.2*V);}}}
+    c.restore();
+    // Canton Tower
+    c.beginPath();for(let h=0;h<=216;h+=3)c.lineTo(...P(600-ct(h),h));for(let h=216;h>=0;h-=3)c.lineTo(...P(600+ct(h),h));c.fillStyle=SIL;c.fill();
+    fill(c,[[599.2,216],[600.8,216],[600.3,285],[599.7,285]],SIL);
+    // Oriental Pearl: legs, columns, spheres, mast
+    c.strokeStyle=SIL;c.lineCap='round';
+    [[776,0,786,38],[804,0,794,38]].forEach(([a,b,x,y])=>{c.lineWidth=3.2*S;c.beginPath();c.moveTo(...P(a,b));c.lineTo(...P(x,y));c.stroke();});
+    [786,790,794].forEach(x=>{c.lineWidth=2.6*S;c.beginPath();c.moveTo(...P(x,0));c.lineTo(...P(x,125));c.stroke();});
+    fill(c,[[788,125],[792,125],[791.5,180],[788.5,180]],SIL);fill(c,[[789.4,180],[790.6,180],[790.2,223],[789.8,223]],SIL);
+    [[43,12.5],[125,11],[167,5]].forEach(([h,r])=>{c.beginPath();c.arc(...P(790,h),r*Math.min(S,V),0,7);c.fillStyle=SIL;c.fill();});
+    // masts and spires
+    fill(c,[[140.6,150],[141.6,150],[141.4,176],[140.9,176]],SIL);fill(c,[[143,146],[144,146],[143.8,171],[143.3,171]],SIL);
+    fill(c,[[299.4,155],[300.6,155],[300.2,183],[299.8,183]],SIL);fill(c,[[307.4,155],[308.6,155],[308.2,183],[307.8,183]],SIL);
+    CL.forEach(cl=>row(cl,8,34,'#0d1536',2,.36,true));
+    stars=Array.from({length:130},()=>({x:rnd()*Math.max(WW,W),y:rnd()*GY*.8,r:rnd()*1.1+.2,p:rnd()*6}));
+  }
+  const fr=document.createElement('canvas'),fc=fr.getContext('2d');
+  function camera(t){if(W>=900)return Math.min(0,(WW-W)/2);const cs=CL.map(cl=>(cl.a+cl.b)/2*S-W/2),cap=v=>Math.max(0,Math.min(WW-W,v));
+    if(api.now)return cap(cs[CL.findIndex(c=>c.id===api.now)]);
+    const seg=t/5,i=Math.floor(seg)%4,j=(i+1)%4,f=seg%1,e=f<.7?0:(1-Math.cos((f-.7)/.3*Math.PI))/2;return cap(cs[i]+(cs[j]-cs[i])*e);}
+  function draw(ts){
+    if(!t0)t0=opt.still&&opt.still()?ts-20000:ts;const t=(ts-t0)/1000;OX=camera(t);
+    if(fr.width!==cv.width||fr.height!==cv.height){fr.width=cv.width;fr.height=cv.height;}
+    const c=fc;c.setTransform(dpr,0,0,dpr,0,0);
+    // one continuous sky from the top of the page down to the horizon
+    const g=c.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#03071a');g.addColorStop(.45,'#070e2c');g.addColorStop(.8,'#121d50');g.addColorStop(1,'#34295b');c.fillStyle=g;c.fillRect(0,0,W,GY+1);
+    for(const s of stars){c.fillStyle=`rgba(255,255,255,${.28+.28*Math.sin(t*1.2+s.p)})`;c.fillRect(s.x-OX*.3,s.y,s.r,s.r);}
+    c.save();c.translate(-OX,0);
+    CL.forEach(cl=>{const x=(cl.a+cl.b)/2*S,gl=c.createRadialGradient(x,GY,0,x,GY,(cl.b-cl.a)*S*.75),on=api.now===cl.id;gl.addColorStop(0,`rgba(255,150,90,${on?.28:.13})`);gl.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=gl;c.fillRect(cl.a*S-90,0,(cl.b-cl.a)*S+180,GY);});
+    c.drawImage(base,0,0,WW,H);
+    const lit=Math.min(1,t/2.5);
+    for(let i=0;i<wins.length;i++){const w=wins[i];if(Math.random()<.0005)w.on=!w.on;if(!w.on||i/wins.length>lit)continue;c.fillStyle=`rgba(${w.c},${api.now&&w.cl!==api.now?.28:.62})`;c.fillRect(w.x*S,GY-w.h*V,1.4*S,1.7*V);}
+    const line=(pts,col,wd)=>{c.beginPath();pts.forEach(([x,h],i)=>{const[a,b]=P(x,h);i?c.lineTo(a,b):c.moveTo(a,b);});c.strokeStyle=col;c.lineWidth=wd;c.stroke();};
+    const glow=(x,h,r,col)=>{const[a,b]=P(x,h),gg=c.createRadialGradient(a,b,0,a,b,r);gg.addColorStop(0,col);gg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gg;c.beginPath();c.arc(a,b,r,0,7);c.fill();};
+    const bw=Math.max(.9,S*.85),dim=id=>api.now&&api.now!==id?.35:1;
+    // HONG KONG — Bank of China: its white triangle bracing; ICC: light bands up the edges and crown; IFC crown
+    c.globalAlpha=dim('hk');const wh='rgba(250,252,255,.95)';
+    line([[130,0],[156,43],[130,86]],wh,bw);line([[156,0],[130,43],[156,86]],wh,bw);line([[136,86],[156,122]],wh,bw);line([[156,86],[136,122]],wh,bw);
+    line([[130,43],[156,43]],wh,bw*.7);line([[130,86],[156,86]],wh,bw*.7);line([[136,122],[156,122]],wh,bw*.7);
+    line([[156,122],[141.5,154],[136,128]],wh,bw);line([[130,86],[136,100]],wh,bw);
+    line([[130,0],[130,86]],wh,bw);line([[156,0],[156,122]],wh,bw);line([[136,100],[136,128]],wh,bw);line([[141.5,154],[141.5,128]],'rgba(245,248,255,.5)',bw*.7);
+    line([[52,0],[52,206],[53.5,212],[55,221],[57,230]],'rgba(120,190,255,.75)',bw);line([[78,0],[78,206],[76.5,212],[75,221],[73,230]],'rgba(120,190,255,.75)',bw);
+    const pulse=.5+.5*Math.sin(t*1.3);line([[57,230],[73,230]],`rgba(150,210,255,${.6+.4*pulse})`,bw*2);
+    for(let h=40;h<200;h+=40)line([[52,h],[78,h]],`rgba(120,190,255,${.15+.2*Math.sin(t*1.5+h/30)})`,bw);
+    for(const[x,a,b]of[[186.6,150,180],[188.6,170,188],[190.8,182,195],[199.2,182,195],[201.4,170,188],[203.4,150,180]])line([[x,a],[x,b]],'rgba(255,232,185,.85)',bw);
+    line([[190.5,195],[199.5,195]],'rgba(255,232,185,.95)',bw*1.6);glow(195,190,9*S,'rgba(255,225,170,.35)');
+    // SHENZHEN — Ping An: four stone ribs lit from below, crown and spire
+    c.globalAlpha=dim('sz');
+    for(const x of[391.6,395,405,408.4])line([[x,0],[x+(400-x)*.35,232],[400,285]],'rgba(255,226,170,.55)',bw*.8);
+    glow(400,262,14*S,'rgba(255,220,150,.55)');
+    for(let k=-3;k<=3;k++){const pts=[];for(let h=0;h<=184;h+=6){const r=crr(h);pts.push([450+r*Math.sin(k*.42),h]);}pts.push([450,187]);line(pts,`rgba(235,245,255,${.4+.15*Math.cos(k*.42)})`,bw*.7);}
+    line([[295,150],[298,155],[310,155],[313,150]],'rgba(255,225,170,.8)',bw*1.2);line([[300,155],[300,183]],'rgba(255,225,170,.7)',bw*.8);line([[308,155],[308,183]],'rgba(255,225,170,.7)',bw*.8);line([[336.5,203],[330,207],[323.5,203]],'rgba(255,225,170,.8)',bw*1.4);
+    // CANTON — the tower's LED lattice slowly changes colour; CTF crown; IFC diagrid
+    c.globalAlpha=dim('gz');const hue=(t*20)%360;c.strokeStyle=`hsla(${hue},85%,62%,.78)`;c.lineWidth=bw;
+    for(let q=0;q<9;q++){const ph=(q/9+t*.035)%1;c.beginPath();for(let h=0;h<=216;h+=5){const x=600+ct(h)*Math.sin(ph*6.283+h/36);h?c.lineTo(...P(x,h)):c.moveTo(...P(x,h));}c.stroke();}
+    for(let h=20;h<216;h+=28){const[a,b]=P(600,h);c.beginPath();c.ellipse(a,b,ct(h)*S,1.4*V,0,0,Math.PI);c.strokeStyle=`hsla(${(hue+60)%360},85%,70%,.55)`;c.stroke();}
+    line([[600,214],[600,285]],'rgba(235,240,255,.55)',bw*.9);
+    line([[660,248],[668,248]],'rgba(255,235,200,.9)',bw*1.4);
+    for(let h=0;h<190;h+=24)line([[692,h],[708,h+12],[692,h+24]],'rgba(225,235,255,.45)',bw*.8);
+    // SHANGHAI — Oriental Pearl spheres, Jin Mao's golden tiers, the SWFC opening, Shanghai Tower's twist
+    c.globalAlpha=dim('sh');
+    [[43,12.5],[125,11],[167,5]].forEach(([h,r])=>{const R=r*Math.min(S,V);glow(790,h,R*1.9,'rgba(255,90,175,.55)');const[a,b]=P(790,h);
+      c.fillStyle='rgba(255,120,190,.95)';c.beginPath();c.arc(a,b,R,0,7);c.fill();c.strokeStyle='rgba(255,230,245,.8)';c.lineWidth=.8;
+      for(const k of[-.45,0,.45]){c.beginPath();c.ellipse(a,b+k*R,R*Math.sqrt(1-k*k),R*.18,0,0,7);c.stroke();}});
+    for(const x of[786,790,794])line([[x,0],[x,125]],'rgba(255,210,235,.55)',bw*.7);line([[790,167],[790,223]],'rgba(255,210,235,.6)',bw*.6);
+    JMT.forEach(([a,b,w],i)=>{if(i>1)line([[865-w-.7,b],[865+w+.7,b]],'rgba(255,200,110,.8)',bw*.9);});
+    line([[865,JMT[15][1]+16],[865,200]],'rgba(255,215,140,.75)',bw*.8);glow(865,JMT[15][1]+9,7*S,'rgba(255,200,110,.5)');
+    {const L=[],R=[];for(let h=0;h<=234;h+=9){L.push([swl(h),h]);R.push([swr(h),h]);}L.push([swl(234),234]);R.push([swr(234),234]);line(L,'rgba(150,200,255,.6)',bw);line(R,'rgba(150,200,255,.6)',bw);}
+    c.beginPath();HOLE.forEach(([x,h],i)=>{const[a,b]=P(x,h);i?c.lineTo(a,b):c.moveTo(a,b);});c.closePath();c.strokeStyle='rgba(190,225,255,.95)';c.lineWidth=bw*1.2;c.stroke();
+    line([[swl(234),234],[swr(234),234]],'rgba(190,225,255,.9)',bw*1.3);glow(894,218,12*S,'rgba(150,205,255,.35)');
+    for(const[o,al]of[[0,.85],[.42,.3]]){const tw=[];for(let h=6;h<=292;h+=4){const l=sxl(h),r=sxr(h),a=(o+h/292*.33)*Math.PI*2,f=.5+.5*Math.cos(a);tw.push([l+(r-l)*f,h]);}
+      line(tw,`rgba(130,220,255,${al*(.65+.35*Math.sin(t*1.6))})`,bw*(o?1:1.3));}
+    line([[sxl(292),292],[sxl(292)+2,295],[sxr(292),292]],'rgba(170,225,255,.7)',bw);
+    glow(sxl(292)+5,295,10*S,'rgba(140,215,255,.5)');
+    c.globalAlpha=1;
+    if(Math.sin(t*2)>.2){c.fillStyle='#ff3b30';for(const[x,h]of[[400,285],[600,285],[sxl(292)+2,296],[65,230],[790,223],[141,176]]){c.beginPath();c.arc(...P(x,h),1.7*Math.max(1,S),0,7);c.fill();}}
+    c.restore();
+    // water with the city reflected, the route along the shore, the city names
+    ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fr,0,0);
+    const wg=ctx.createLinearGradient(0,GY*dpr,0,H*dpr);wg.addColorStop(0,'#0b1438');wg.addColorStop(1,'#03061a');ctx.fillStyle=wg;ctx.fillRect(0,GY*dpr,W*dpr,(H-GY)*dpr);
+    ctx.globalAlpha=.36;const band=2*dpr;
+    for(let y=GY*dpr;y<H*dpr;y+=band){const d=y-GY*dpr,sy=GY*dpr-d*1.2;if(sy<0)break;ctx.drawImage(fr,0,sy,W*dpr,band,Math.sin(d*.045+t*1.6)*(1+d*.02),y,W*dpr,band);}
+    ctx.globalAlpha=1;ctx.setTransform(dpr,0,0,dpr,-OX*dpr,0);
+    const ry=GY+8,cs=CL.map(cl=>(cl.a+cl.b)/2*S);
+    if(opt.route!==false){ctx.setLineDash([2,6]);ctx.strokeStyle='rgba(255,222,0,.45)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cs[0],ry);ctx.lineTo(cs[3],ry);ctx.stroke();ctx.setLineDash([]);
+    let px;if(api.now)px=cs[CL.findIndex(c=>c.id===api.now)];else{const f=(t/14)%1;px=cs[0]+(cs[3]-cs[0])*(f<.85?f/.85:1);}
+    const pg=ctx.createRadialGradient(px,ry,0,px,ry,10);pg.addColorStop(0,'rgba(255,230,120,1)');pg.addColorStop(1,'rgba(255,230,120,0)');ctx.fillStyle=pg;ctx.fillRect(px-10,ry-10,20,20);
+    cs.forEach(x=>{ctx.fillStyle='#ffde00';ctx.beginPath();ctx.arc(x,ry,2.2,0,7);ctx.fill();});}
+    if(opt.labels){ctx.textAlign='center';
+      CL.forEach((cl,i)=>{const on=api.now===cl.id,y=opt.labels==='short'?GY+20:Math.min(GY+(H-GY)*.42,GY+34);ctx.globalAlpha=api.now&&!on?.45:1;
+        ctx.fillStyle=on?'#ffde00':'#e6ebf8';ctx.font='600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';ctx.fillText(opt.names?opt.names[i]:cl.n,cs[i],y);
+        const mid=cs.reduce((m,x,k)=>Math.abs(x-OX-W/2)<Math.abs(cs[m]-OX-W/2)?k:m,0);
+        if((opt.labels!=='short'&&(W>=900||i===mid))||on){ctx.fillStyle='rgba(200,210,235,.65)';ctx.font='400 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';ctx.fillText(on?(opt.here||''):cl.lm,cs[i],y+(opt.labels==='short'?16:19));}});
+      ctx.globalAlpha=1;}
+    raf=opt.still&&opt.still()?0:requestAnimationFrame(draw);
+  }
+  const api={now:null,on:false,start(){cancelAnimationFrame(raf);api.on=true;t0=0;size();wins.forEach(w=>w.on=Math.random()<.6);raf=requestAnimationFrame(draw);},
+    stop(){api.on=false;cancelAnimationFrame(raf);raf=0;},resize(){if(!api.on)return;size();if(!raf)raf=requestAnimationFrame(draw);}};
+  return api;
+}
+/* ---------- the departures board: French and English in turn, like an airport ---------- */
+const LEGS=[{d:'2027-05-12',to:'hk',by:'air'},{d:'2027-05-19',to:'sz',by:'rail'},{d:'2027-05-22',to:'gz',by:'rail'},{d:'2027-05-25',to:'sh',by:'rail'},{d:'2027-06-02',to:'ny',by:'air'}];
+const B={
+  fr:{name:{hk:'HONG KONG',sz:'SHENZHEN',gz:'CANTON',sh:'SHANGHAI',ny:'NEW YORK'},city:{hk:'Hong Kong',sz:'Shenzhen',gz:'Canton',sh:'Shanghai',ny:'New York'},
+      mon:['JANV','FÉV','MARS','AVR','MAI','JUIN','JUIL','AOÛT','SEPT','OCT','NOV','DÉC'],by:{air:'AVION',rail:'TRAIN'},byText:{air:'en avion',rail:'en train à grande vitesse'},
+      st:['À L’HEURE','EN ROUTE','PARTI'],cols:['Date','Destination','Mode','Statut'],title:'DÉPARTS',both:'DÉPARTS · DEPARTURES',here:'Ulysse est ici',
+      next:'Prochaine étape : {b} · {by}',today:'Aujourd’hui : {b} · {by}',done:'Voyage terminé · merci d’avoir suivi Ulysse',dates:'12 mai – 2 juin 2027',
+      row:'{city}, {date}, {by} : {st}. Ouvrir la carte de {city}',sky:'Les quatre villes de nuit et leurs tours : Hong Kong, Shenzhen, Canton et Shanghai',stWord:['à l’heure','en route','parti'],
+      count:{days:['DÉPART DANS {n} JOURS','DÉPART J-{n}'],tomorrow:['DÉPART DEMAIN'],out:['EMBARQUEMENT'],now:['EN CE MOMENT À {N}','À {N}'],home:['RETOUR À NEW YORK','RETOUR NEW YORK'],back:['BON RETOUR ULYSSE']}},
+  en:{name:{hk:'HONG KONG',sz:'SHENZHEN',gz:'GUANGZHOU',sh:'SHANGHAI',ny:'NEW YORK'},city:{hk:'Hong Kong',sz:'Shenzhen',gz:'Guangzhou',sh:'Shanghai',ny:'New York'},
+      mon:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],by:{air:'FLIGHT',rail:'TRAIN'},byText:{air:'by plane',rail:'by high-speed train'},
+      st:['ON TIME','DEPARTING','DEPARTED'],cols:['Date','Destination','Mode','Status'],title:'DEPARTURES',both:'DEPARTURES · DÉPARTS',here:'Ulysse is here',
+      next:'Next stop: {b} · {by}',today:'Today: {b} · {by}',done:'Trip over · thanks for following Ulysse',dates:'12 May – 2 June 2027',
+      row:'{city}, {date}, {by}: {st}. Open the {city} map',sky:'The four cities at night with their towers: Hong Kong, Shenzhen, Guangzhou and Shanghai',stWord:['on time','departing','departed'],
+      count:{days:['DEPARTS IN {n} DAYS','{n} DAYS TO GO'],tomorrow:['DEPARTS TOMORROW'],out:['NOW BOARDING'],now:['NOW IN {N}','IN {N}'],home:['RETURN TO NEW YORK','HOME TODAY'],back:['WELCOME HOME ULYSSE','WELCOME HOME']}}
+};
+const dnum=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5;};
+const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
+const ABC='ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789';
+function makeBoard(root,slugs){
+  const q=id=>root.querySelector(id),home=window.TRIP_LANG==='en'?'en':'fr',other=home==='en'?'fr':'en';
+  let cell=20,mode='wide',lang=home,timer=0,swap=0,state={today:0,phase:'before',n:0,city:null,day:''},still=()=>false;
+  const total=()=>mode==='wide'?31:mode==='mid'?25:17;
+  function measure(){const cs=getComputedStyle(root);return root.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-12;}
+  function layout(cap){
+    root.style.maxWidth='';const w=measure();mode=w>=640?'wide':w>=430?'mid':'narrow';
+    const cells=total(),gaps=mode==='wide'?3:2,fitW=Math.floor((w-cells*2)/(cells+gaps*.6));
+    // phones keep the size that fits the width (the page scrolls a little); wider screens may shrink to fit the height
+    cell=Math.max(11,Math.min(fitW,mode==='narrow'?22:Math.max(15,cap||26),26));
+    const g=Math.round(cell*.6),cs=getComputedStyle(root),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+    root.style.setProperty('--c',cell+'px');root.style.setProperty('--g',g+'px');root.dataset.mode=mode;
+    root.style.maxWidth=Math.max(mode==='narrow'?0:540,cells*(cell+2)-2*(gaps+1)+gaps*g+12+pad+2)+'px';
+    q('[data-title]').textContent=mode==='narrow'?B[home].title:B[home].both;
+    return cell;}
+  const grp=(text,width,cls='')=>{const ch=[...text];return`<span class="grp">${Array.from({length:width},(_,i)=>`<span class="f ${cls}" data-t="${(ch[i]||' ').replace('"','&quot;')}"></span>`).join('')}</span>`;};
+  const W=n=>`style="width:${n*(cell+2)-2}px"`;
+  function legStatus(l){const t=state.today,n=dnum(l.d);return t<n?0:t===n?1:2;}
+  function countLines(L){
+    const c=B[L].count,s=state,N=s.city?B[L].name[s.city]:'',k=s.phase==='before'?(s.n<=0?'out':s.n===1?'tomorrow':'days'):s.phase==='out'?'out':s.phase==='in'?'now':s.phase==='home'?'home':'back';
+    const opts=c[k].map(t=>fill(t,{n:s.n,N})),max=total();
+    let t=opts.find(o=>o.length<=max)||opts[opts.length-1];
+    if(t.length<=max)return[t];const lines=[''];for(const w of t.split(' ')){const cur=lines[lines.length-1];if(!cur)lines[lines.length-1]=w;else if((cur+' '+w).length<=max)lines[lines.length-1]=cur+' '+w;else lines.push(w);}return lines;}
+  function render(anim){
+    const L=lang,T=B[L],H=B[home];
+    const widths=mode==='wide'?[7,9,6,9]:mode==='mid'?[7,9,9]:[7,9,1];
+    q('[data-cols]').innerHTML=T.cols.filter((x,i)=>mode==='wide'||i!==2).map((x,i,a)=>`<span ${W(widths[i])}>${mode==='narrow'&&i===a.length-1?'':x}</span>`).join('');
+    q('[data-rows]').innerHTML=LEGS.map(l=>{
+      const[,m,dd]=l.d.split('-'),st=legStatus(l),cls=['s-ok','s-go','s-done'][st];
+      const parts=[`${dd} ${T.mon[+m-1]}`,T.name[l.to],...(mode==='wide'?[T.by[l.by]]:[]),mode==='narrow'?'●':T.st[st]];
+      const flaps=parts.map((x,i)=>grp(x,widths[i],i===parts.length-1?cls:'')).join('');
+      const label=fill(H.row,{city:H.city[l.to],date:`${+dd} ${H.mon[+m-1].toLowerCase()}`,by:H.byText[l.by],st:H.stWord[st]});
+      return slugs[l.to]?`<a class="brow" href="#${slugs[l.to]}" aria-label="${label}">${flaps}</a>`
+        :`<div class="brow" role="img" aria-label="${label.split('. ')[0]}.">${flaps}</div>`;}).join('');
+    const lines=countLines(L);
+    q('[data-count]').innerHTML=lines.map(x=>`<div class="brow">${grp(x,total())}</div>`).join('')+`<span class="sr">${countLines(home).join(' ').toLowerCase()}</span>`;
+    // the line under the board, always in the site's language
+    const s=state,nx=LEGS.find(l=>dnum(l.d)>=s.today);
+    let left=s.phase==='back'||!nx?H.done:fill(dnum(nx.d)===s.today?H.today:H.next,{b:`<b>${H.city[nx.to]}</b>`,by:H.byText[nx.by]});
+    q('[data-next]').innerHTML=`<span>${left}</span><span>${s.day||H.dates}</span>`;
+    const cells=[...root.querySelectorAll('.f')];
+    cells.forEach(c=>{const r=c.closest('.brow'),rows=[...root.querySelectorAll('.brow')],row=rows.indexOf(r),col=[...r.querySelectorAll('.f')].indexOf(c);
+      c.start=row*3+Math.floor(col/2);c.n=0;c.max=c.dataset.t===' '?0:2+(Math.random()*3|0);c.textContent=anim?' ':c.dataset.t;});
+    clearInterval(timer);if(!anim)return;let step=0;
+    timer=setInterval(()=>{step++;let busy=0;for(const c of cells){if(step<c.start){busy++;continue;}if(c.n>c.max)continue;busy++;c.n++;
+      const v=c.n>c.max?c.dataset.t:ABC[Math.random()*ABC.length|0];if(c.textContent!==v){c.textContent=v;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl');}}
+      if(!busy)clearInterval(timer);},85);
+  }
+  return{layout,render,
+    set(st){state=st;},
+    start(isStill){still=isStill;lang=home;render(!still());clearInterval(swap);
+      swap=setInterval(()=>{if(!root.offsetParent||root.contains(document.activeElement))return;lang=lang===home?other:home;render(!still());},9000);},
+    stop(){clearInterval(swap);clearInterval(timer);}};
+}
+
+/* ---------- the landing: sky on top, board below, sized so both fit the screen ---------- */
+window.TripLanding=(function(){
+  const $=id=>document.getElementById(id),reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const home=window.TRIP_LANG==='en'?'en':'fr',T=B[home];
+  const slugs={};(window.TRIP&&TRIP.cities||[]).forEach(c=>slugs[c.id]=c.slug);
+  const land=$('landing'),wrap=$('ldsky'),head=$('ldhead'),panel=$('board');
+  $('skycv').setAttribute('aria-label',T.sky);
+  const G=.8,sky=makeSky($('skycv'),{ground:G,labels:'short',route:false,names:['hk','sz','gz','sh'].map(k=>T.name[k]),here:T.here,still:reduce,
+    top:()=>head.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top+4});
+  const board=makeBoard(panel,slugs);
+  let on=false,rz=0,st=null;
+  // the towers get at least about a third of the screen; the board slides up over the water and takes the rest,
+  // its letters shrinking if needed; on very short screens the page scrolls a little rather than squash the city
+  function fit(){
+    const vh=land.clientHeight,boardBox=$('ldboard'),gap=st&&st.city?48:34,ov=H=>Math.max(0,Math.round(H*(1-G)-gap));
+    const headB=head.offsetHeight,Tmin=Math.max(130,Math.min(300,vh*(land.clientWidth>=640?.24:.3))),minSky=Math.ceil((headB+Tmin+30)/G);
+    let c=board.layout(26);board.render(false);
+    while(minSky-ov(minSky)+boardBox.offsetHeight>vh&&c>15){const n=board.layout(c-1);if(n>=c)break;c=n;board.render(false);}
+    const H=Math.round(Math.max(minSky,Math.min(vh*.66,700,(vh-boardBox.offsetHeight-gap)/G)));
+    wrap.style.height=H+'px';land.style.setProperty('--ov',ov(H)+'px');
+  }
+  function status(s){const first=!st,changed=!st||st.today!==s.today||st.text!==s.text,refit=!!(st&&st.city)!==!!s.city;st=s;board.set(s);sky.now=s.city||null;
+    if(on&&changed){if(refit||first){fit();sky.resize();}board.render(first&&!reduce());}}
+  function start(){on=true;fit();sky.start();board.start(reduce);}
+  function stop(){on=false;sky.stop();board.stop();}
+  addEventListener('resize',()=>{if(!on)return;clearTimeout(rz);rz=setTimeout(()=>{fit();sky.resize();board.render(false);},150);});
+  if(document.fonts)document.fonts.ready.then(()=>{if(on){fit();sky.resize();board.render(false);}});
+  return{start,stop,status,refresh(){if(on)board.render(false);}};
+})();
+})();

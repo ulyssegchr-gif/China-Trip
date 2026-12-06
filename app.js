@@ -15,14 +15,12 @@ function langSwitch(id){const g=$(id);if(!g)return;g.setAttribute('aria-label',U
 langSwitch('lang');langSwitch('lang2');
 
 /* ---------- landing ---------- */
-document.querySelector('.land-dates').textContent=UI.landDates;document.querySelector('.land-sub').textContent=UI.landSub;
+document.querySelector('.land-dates').textContent=UI.landDates;
 $('enter').firstChild.textContent=UI.enter+' ';
 document.querySelector('.brand small').textContent=UI.landDates;
-document.querySelector('.brand').setAttribute('aria-label',UI.home);$('menu').setAttribute('aria-label',UI.menu);$('flag').setAttribute('aria-label',UI.flag);
-$('route').innerHTML=CITIES.map((c,i)=>`<li style="animation-delay:${600+i*110}ms"><a href="#${c.slug}"><b>${esc(c.name)}</b><small>${esc(c.dates)}</small></a></li>`).join('');
-let wave=null;
-function landingOn(){ $('landing').hidden=false; if(!wave)wave=waveFlag($('flag')); else wave.start(); }
-function landingOff(){ $('landing').hidden=true; if(wave)wave.stop(); }
+document.querySelector('.brand').setAttribute('aria-label',UI.home);$('menu').setAttribute('aria-label',UI.menu);
+function landingOn(){ $('landing').hidden=false; TripLanding.start(); }
+function landingOff(){ $('landing').hidden=true; TripLanding.stop(); }
 drawFlag($('miniflag').getContext('2d'),0,0,60,40);
 
 /* ---------- side bar ---------- */
@@ -130,18 +128,17 @@ const forced=(new URLSearchParams(location.search).get('today')||'').match(/^\d{
 function tripStatus(){
   const local=forced?dnum(forced[0]):dayIn(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),china=forced?local:dayIn('Asia/Shanghai');
   const dep=dnum(DEPART),home=dnum(HOME),total=home-dep+1;
-  if(china<dep){const n=dep-local;return{text:n<=0?UI.flyOut:n===1?UI.cdTomorrow:UI.t(UI.cdDays,{n})};}
-  if(china>home)return{text:UI.back};
+  if(china<dep){const n=dep-local;return{text:n<=0?UI.flyOut:n===1?UI.cdTomorrow:UI.t(UI.cdDays,{n}),phase:'before',n,today:china};}
+  if(china>home)return{text:UI.back,phase:'back',today:china};
   const day=UI.t(UI.dayOf,{d:china-dep+1,n:total});
-  if(china===dep)return{text:UI.flyOut,day};
-  if(china===home)return{text:UI.flyHome,day};
+  if(china===dep)return{text:UI.flyOut,day,phase:'out',today:china};
+  if(china===home)return{text:UI.flyHome,day,phase:'home',today:china};
   let city=null;for(const c of CITIES)if(china>=dnum(STAY[c.id]))city=c;
-  return{text:UI.t(UI.nowIn,{name:city.name}),day,city:city.id};
+  return{text:UI.t(UI.nowIn,{name:city.name}),day,city:city.id,phase:'in',today:china};
 }
 function showStatus(){
   const st=tripStatus();
-  $('count').innerHTML=`<b>${esc(st.text)}</b>${st.day?` <span>· ${esc(st.day)}</span>`:''}`;
-  document.querySelectorAll('#route li').forEach((li,i)=>li.classList.toggle('now',CITIES[i].id===st.city));
+  TripLanding.status(st);
   document.querySelectorAll('#nav a[data-city]').forEach(a=>{a.classList.toggle('now',a.dataset.city===st.city);a.title=a.dataset.city===st.city?UI.nowChip:'';});
 }
 showStatus();setInterval(showStatus,60e3);
