@@ -1,4 +1,4 @@
-/* Opening screen: the flag of the People's Republic of China waving like silk for five seconds,
+/* Opening screen: the flag of the People's Republic of China waving like silk for two and a half seconds,
    then pulled off to the left to reveal the site. A tap, a click or a key skips straight to the pull.
    Drawn with WebGL (a full-screen shader: folds, light, sheen and weave); a plain picture if WebGL is missing;
    a still flag that fades out for people who ask for less motion. */
@@ -12,7 +12,7 @@
   function reveal(){if(revealed)return;revealed=true;el.classList.add('pulling');onR.forEach(f=>f());}
   function finish(){if(finished)return;finished=true;reveal();TripSplash.active=false;el.remove();document.documentElement.classList.remove('splashing');onD.forEach(f=>f());}
 
-  const HOLD=5,PULL=1.5;          // seconds of waving, seconds of pulling
+  const HOLD=2.5,PULL=1.5;          // seconds of waving, seconds of pulling
   let clock=0,pullAt=HOLD;          // visible time only: a tab opened in the background waits for you
   const skip=()=>{if(clock<pullAt)pullAt=Math.max(clock,.05);};
   el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();skip();});
@@ -44,56 +44,65 @@
   const FS=`precision highp float;
 uniform sampler2D tex;uniform vec2 res;uniform float s;uniform vec2 U;uniform float t;uniform float pt;uniform float dpr;
 const float PI=3.14159265;
-// height of the cloth and its slope: long folds running from bottom left to top right, travelling with the wind,
-// calm at the pole (left) and fuller towards the fly (right), plus quicker ripples
-float H(vec2 q,float boost,out vec2 g){
-  float x=clamp(q.x/res.x,-.2,1.4),amp=(.3+.7*smoothstep(-.05,1.,x))*boost;
-  float L=max(res.x,res.y*.9);
-  // long folds running from bottom left to top right, gently curved, travelling with the wind
-  float wk=2.*PI/(L*1.25),wa=L*.07,wp=q.y*wk+t*.55;
-  vec2 r=vec2(q.x+sin(wp)*wa,q.y);
-  vec2 d1=normalize(vec2(1.,.8)),d2=normalize(vec2(1.,.52)),d3=normalize(vec2(1.,1.2));
-  float k1=2.*PI/(L*.48),k2=2.*PI/(L*.27),k3=2.*PI/(L*.82);
-  float p1=dot(r,d1)*k1-t*1.55,p2=dot(r,d2)*k2-t*2.2+1.3,p3=dot(r,d3)*k3-t*.95+2.2;
-  float h=amp*(sin(p1)+.34*sin(p2)+.62*sin(p3));
-  g=amp*(cos(p1)*k1*d1+.34*cos(p2)*k2*d2+.62*cos(p3)*k3*d3);
-  g.y+=g.x*cos(wp)*wk*wa;
-  return h;
+// a fold with a crisp crest: one face catches the light, the next falls into shade (like satin, not a smooth wave)
+float crease(float x,float k){float c=sin(x);return -sqrt(c*c+k);}
+// height of the cloth, in units of the screen's longer side: long folds running from bottom left to top right,
+// slightly curved, travelling with the wind, calm near the pole (left) and fuller towards the fly (right)
+float H(vec2 q,float boost){
+  float L=max(res.x,res.y);vec2 n=vec2(q.x,res.y-q.y)/L;           // x right, y up
+  vec2 d=normalize(vec2(1.,.5)),a=vec2(-d.y,d.x);
+  float u=dot(n,d),v=dot(n,a);
+  v+=.07*sin(u*2.4+t*.45)+.02*sin(u*5.1-t*.7+1.)+.10*(u-.5)*(v-.2);     // the folds bend, sway and fan out a little
+  // each set of folds comes and goes along its length, so the cloth isn't evenly striped
+  float e1=.6+.4*smoothstep(-.4,.8,sin(u*3.3+v*2.-t*.35)),e2=.45+.55*smoothstep(-.3,.9,sin(u*4.7-v*3.1+t*.5+2.)),e3=.35+.65*smoothstep(0.,1.,sin(u*6.1+v*4.3-t*.6+4.));
+  float amp=(.75+.25*smoothstep(-.1,.9,q.x/res.x))*boost;
+  float h=0.;
+  h+=.55*crease(v*10.-t*1.2+.7*sin(u*2.2-t*.3),.06)*e1;
+  h+=.30*crease(v*19.-u*1.8-t*1.8+1.7,.03)*e2;
+  h+=.16*crease(v*31.+u*2.6-t*2.5+4.1,.025)*e3;
+  h+=.06*crease(v*52.-u*4.-t*3.2+.8,.03)*e2;
+  h+=.6*sin(u*2.6-v*3.-t*.8)+.35*sin(v*5.5+u*1.2-t*.6+2.5);                                      // broad billow of the whole cloth
+  return h*amp;
 }
 float ease(float x){x=clamp(x,0.,1.);return x*x*x;}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
   // pulled off to the left: the pole side goes first, the fly follows a moment later
-  float pull=pt<0.?0.:1.,D=res.x*1.45,q0x=p.x;
-  vec2 q=p;
+  float D=res.x*1.45;vec2 q=p;
   if(pt>=0.){for(int i=0;i<4;i++){float lag=.32*clamp(q.x/res.x,0.,1.3);q.x=p.x+D*ease((pt-lag)/1.15);}}
   float local=pt<0.?0.:clamp((pt-.32*clamp(q.x/res.x,0.,1.3))/1.15,0.,1.);
-  float boost=1.+1.6*local;
-  vec2 g;float A=res.x*.016;float h=H(q,boost,g);
-  q.y+=h*A*.55;                                   // the folds bend the stars a little
-  q.x+=h*A*.25;
+  float boost=1.+1.4*local;
+  // slope of the cloth from three samples
+  float e=1.5*dpr,L=max(res.x,res.y),R=L*.031;                     // R: how deep the folds are, in pixels
+  float h=H(q,boost),hx=(H(q+vec2(e,0.),boost)-h)/e,hy=(H(q+vec2(0.,e),boost)-h)/e;
+  vec2 g=vec2(hx,hy)*R;
+  vec2 w=q+vec2(h*R*.35,h*R*.6);                                    // the folds bend the stars a little
   // the cloth ends a little past the right edge of the screen, with a soft ragged edge
-  float edge=res.x*1.12+sin(q.y*.011+t*2.6)*res.x*.012+sin(q.y*.031-t*4.1)*res.x*.005;
-  float inside=1.-smoothstep(edge-1.5*dpr,edge+1.5*dpr,q.x);
-  vec2 uv=(q/(s)+vec2(.6,.4))/U;
-  vec3 col=texture2D(tex,clamp(uv,0.,1.)).rgb;
-  // light from the top left: soft diffuse, a strong silky sheen on the ridges, deep red in the folds
-  vec3 n=normalize(vec3(-g*A*3.4,1.));
-  vec3 Ld=normalize(vec3(-.45,-.55,.7));
-  float dif=max(dot(n,Ld),0.);
-  vec3 Hh=normalize(Ld+vec3(0.,0.,1.));
-  float sp=pow(max(dot(n,Hh),0.),30.);
-  float weave=sin((q.x+q.y*1.7)*(PI/(1.6*dpr)))*.5+.5;             // fine diagonal threads
-  float slub=sin(q.y*.07+sin(q.x*.013)*3.)*.5+.5;                    // a slight unevenness in the silk
-  vec3 c=col*(.2+.95*pow(dif,1.4));
-  c+=sp*mix(vec3(1.,.62,.62),vec3(1.,.95,.72),step(.5,col.g))*(.32+.1*weave);
-  c*=.97+.05*weave*slub;
-  // a little darker towards the corners, like the photo
-  vec2 vn=p/res-.5;c*=1.-.22*dot(vn,vn);
+  float edge=res.x*1.12+sin(w.y*.011+t*2.6)*res.x*.012+sin(w.y*.031-t*4.1)*res.x*.005;
+  float inside=1.-smoothstep(edge-1.5*dpr,edge+1.5*dpr,w.x);
+  vec2 uv=(w/s+vec2(.6,.4))/U;
+  float y=smoothstep(.2,.6,texture2D(tex,clamp(uv,0.,1.)).g);       // 0 on the red, 1 on the stars
+  // light from the top left; the viewer straight in front
+  vec3 nrm=normalize(vec3(-g,1.));
+  vec3 Ld=normalize(vec3(-.5,-.62,.6));
+  vec3 Hv=normalize(Ld+vec3(0.,0.,1.));
+  float dif=dot(nrm,Ld)-Ld.z;                                       // brighter or darker than flat cloth
+  float nh=max(dot(nrm,Hv),0.);
+  // twill: fine diagonal threads that glint when they face the light
+  float tw=sin((p.x-p.y*.9)*(2.*PI/(3.2*dpr)))*.5+.5;
+  float sheen=pow(nh,6.)*.22+pow(nh,60.)*(.85+.3*tw);              // a broad satin glow and a crisp line on each crest
+  float lv=clamp(.55+dif*1.7+.06*h,0.,1.);                           // light level, 0 deep fold, 1 lit face
+  // colours measured on the photo: deep crimson in the folds, vivid red, a light rosy red on the crests
+  vec3 rs=vec3(.40,.02,.04),rm=vec3(.74,.05,.08),rl=vec3(.86,.15,.19),rp=vec3(.98,.47,.48);
+  vec3 ys=vec3(.62,.42,.0),ym=vec3(.99,.83,.04),yl=vec3(1.,.93,.33),yp=vec3(1.,.99,.78);
+  vec3 cs=mix(rs,ys,y),cm=mix(rm,ym,y),cl=mix(rl,yl,y),cp=mix(rp,yp,y);
+  vec3 c=lv<.55?mix(cs,cm,smoothstep(0.,.55,lv)):mix(cm,cl,smoothstep(.55,1.,lv));
+  c=mix(c,cp,clamp(sheen*.6,0.,.8));
+  c*=.975+.05*tw;
+  vec2 vn=p/res-.5;c*=1.-.18*dot(vn,vn);                            // a little darker towards the corners
   // the cloth casts a soft shadow on the page it uncovers
-  float sh=pt<0.?0.:(1.-inside)*.42*(1.-smoothstep(0.,res.x*.09,q.x-edge));
-  float a=inside;
-  gl_FragColor=vec4(c*a,a)+vec4(0.,0.,0.,sh*(1.-a));
+  float sh=pt<0.?0.:(1.-inside)*.42*(1.-smoothstep(0.,res.x*.09,w.x-edge));
+  gl_FragColor=vec4(c*inside,inside)+vec4(0.,0.,0.,sh*(1.-inside));
 }`;
   function sh(type,src){const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
   let prog;
