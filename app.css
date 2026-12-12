@@ -328,15 +328,7 @@ html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
 .fn-stage canvas+canvas{pointer-events:none}
 .fn-title{font-size:clamp(34px,min(8.4vw,9svh),80px);line-height:1;text-wrap:balance}
 .fn-title b{font-weight:500;color:#cfd4e2}
-.fn-title em{font-style:italic;font-weight:600;letter-spacing:.01em;padding-right:.1em;color:#d9dde2;
-  /* brushed steel lettering: a cool vertical gradient with a dark horizon line, and a beam of light that sweeps across from left to right */
-  background:linear-gradient(100deg,transparent 0 38%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.2) 54%,transparent 62% 100%) no-repeat,
-    linear-gradient(180deg,#ffffff 0%,#e3e7ec 34%,#a2a9b2 50%,#d3d8de 58%,#f6f8fa 78%,#bcc2c9 100%);
-  background-size:250% 100%,100% 100%;background-position:160% 0,0 0;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(0 1px 0 rgba(0,0,0,.6));
-  animation:steelsweep 4.5s cubic-bezier(.45,.05,.4,1) 1.6s infinite}
-@keyframes steelsweep{0%{background-position:160% 0,0 0}55%,100%{background-position:-60% 0,0 0}}
-@media (prefers-reduced-motion:reduce){.fn-title em{animation:none;background-position:62% 0,0 0}}
+.fn-board{display:inline-flex;gap:2px;vertical-align:.08em;padding:.11em .13em;margin-left:.08em;background:linear-gradient(#0d0e11,#060607);border:1px solid #2c2f38;border-radius:8px;box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
+.fn-board .f{line-height:1;letter-spacing:0;text-shadow:none}
 @media (max-width:560px){.fn-col{padding-top:calc(66px + env(safe-area-inset-top,0px))}}
 html.finale-on,html.finale-on body{overflow:hidden}

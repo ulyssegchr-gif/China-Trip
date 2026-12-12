@@ -15,22 +15,40 @@
   addEventListener('load',()=>{if(root.hidden)return;if(land)land.hidden=true;if(window.TripLanding&&TripLanding.stop)TripLanding.stop();});
 
   /* ---------- words, in French and English ---------- */
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TX={fr:{
-    sep:'\u00a0:',done:'terminé\u00a0!',insta:'Découvrez les photos sur mon Instagram !',
+    sep:'\u00a0:',done:'TERMINÉ',doneSay:'terminé',insta:'Découvrez les photos sur mon Instagram !',
     data:'Voir le voyage en chiffres',explore:'Revoir le voyage',soon:'Bientôt disponible',
     flags:'Drapeaux de la France, de la Chine et des États-Unis sur une rose des vents, sous un feu d’artifice'
   },en:{
-    sep:':',done:'complete!',insta:'Check out the pictures on my Instagram!',
+    sep:':',done:'COMPLETE',doneSay:'complete',insta:'Check out the pictures on my Instagram!',
     data:'See the trip in numbers',explore:'Explore the trip again',soon:'Coming soon',
     flags:'Flags of France, China and the United States on a compass rose, under fireworks'
   }};
   const q=s=>root.querySelector(s),lg=q('.lang'),startLang=window.TRIP_LANG==='en'?'en':'fr';let cur=startLang,T=TX[cur];
   function applyLang(l){cur=l;T=TX[l];root.lang=l;
-    q('[data-sep]').textContent=T.sep;q('[data-done]').textContent=T.done;
+    q('[data-sep]').textContent=T.sep;setWord(T.done,T.doneSay,flipReady);
     q('[data-insta]').textContent=T.insta;q('[data-data]').firstChild.textContent=T.data+' ';
     q('[data-explore]').firstChild.textContent=T.explore+' ';q('.fn-stage').setAttribute('aria-label',T.flags);
     lg.innerHTML=['fr','en'].map(k=>`<button type="button" data-l="${k}" aria-pressed="${k===l}">${k.toUpperCase()}</button>`).join('');}
-  applyLang(cur);
+  /* the last word of the title on a little split-flap board, like the departures board:
+     each tile spins through a few letters before it lands, left to right */
+  const ABC='ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789',bd=q('[data-done]');let flipTimer=0,flipReady=false;
+  function sizeBoard(){bd.style.setProperty('--c',Math.round(parseFloat(getComputedStyle(bd.parentNode).fontSize)*.5)+'px');}
+  function setWord(word,say,anim){
+    clearInterval(flipTimer);bd.setAttribute('aria-label',say);
+    bd.innerHTML=[...word].map(ch=>`<span class="f" data-t="${ch}"></span>`).join('');
+    const cells=[...bd.children];
+    cells.forEach((c,i)=>{c.start=i*2;c.n=0;c.max=2+(Math.random()*3|0);c.textContent=!reduce&&(anim||!flipReady)?' ':c.dataset.t;});   // blank tiles until the show starts
+    if(!anim||reduce)return;let step=0;
+    flipTimer=setInterval(()=>{step++;let busy=0;
+      for(const c of cells){if(step<c.start){busy++;continue;}if(c.n>c.max)continue;busy++;c.n++;
+        const v=c.n>c.max?c.dataset.t:ABC[Math.random()*ABC.length|0];
+        if(c.textContent!==v){c.textContent=v;c.classList.remove('fl');void c.offsetWidth;c.classList.add('fl');}}
+      if(!busy)clearInterval(flipTimer);},85);
+  }
+  function flipIn(){flipReady=true;setTimeout(()=>setWord(T.done,T.doneSay,true),650);}  // as the title fades in
+  applyLang(cur);sizeBoard();addEventListener('resize',sizeBoard);
   // language switch: changes this screen at once and is remembered for the rest of the site
   lg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.l===cur)return;
     try{localStorage.setItem('trip-lang',b.dataset.l);}catch(_){}applyLang(b.dataset.l);});
@@ -43,7 +61,6 @@
     if(typeof window.landingOn==='function')landingOn();else if(land)land.hidden=false;
     window.dispatchEvent(new Event('resize'));});
 
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sky=q('#fncv'),sx=sky.getContext('2d'),glc=q('#flgl'),ov=q('#flcv'),ox=ov.getContext('2d');
   let W=0,H=0,dpr=1,FW=0,FH=0,raf=0,running=false,last=0,simT=0,acc=0;
 
@@ -354,6 +371,6 @@ void main(){
   if(useGL)glc.addEventListener('webglcontextlost',e=>{e.preventDefault();useGL=false;});
   resize();
   // the show begins as the opening flag is pulled away
-  if(window.TripSplash&&TripSplash.active)TripSplash.onReveal(()=>{root.classList.add('intro');start();});
-  else{root.classList.add('intro');start();}
+  if(window.TripSplash&&TripSplash.active)TripSplash.onReveal(()=>{root.classList.add('intro');start();flipIn();});
+  else{root.classList.add('intro');start();flipIn();}
 })();
