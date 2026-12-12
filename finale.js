@@ -69,7 +69,7 @@
     for(const c of[glc,ov]){c.width=FW;c.height=FH;}
     const tall=FH>FW*1.1,deg=Math.PI/180,A=(tall?19:29)*deg,R=tall?.36:.31;
     const hw=Math.sin(A)*.9+R*1.9*.8+.03;                      // half-width of the group, in pole lengths
-    const L=Math.min(FH*.74,FW*.49/hw),fh=L*R,rose=L*.17,base={x:FW/2,y:FH-rose*1.02};
+    const L=Math.min(FH*.74,FW*.49/hw),fh=L*R,rose=L*.25,base={x:FW/2,y:FH-rose*1.02};
     const pw=Math.max(3,L*.017);
     const poles=[{k:'fr',a:-A,side:-1,len:L*.9,ph:1.7},{k:'us',a:A,side:1,len:L*.9,ph:3.4},{k:'cn',a:0,side:-1,len:L,ph:0}];
     for(const p of poles){p.dx=Math.sin(p.a);p.dy=-Math.cos(p.a);p.top={x:base.x+p.dx*p.len,y:base.y+p.dy*p.len};}
@@ -157,30 +157,29 @@ void main(){
   float graze=1.-.32*(1.-n.z);
   vec3 col=c*(.18+.95*d+bounce)*hem*graze+vec3(sp)+c*glow*(.4+.6*n.z);
   gl_FragColor=vec4(col,1.);}`);
-    // chrome: each pixel gets a surface normal (a cylinder across a pole, or a flat facet), then reflects
-    // a dark night with two soft lights, a faint horizon and the colour of the last firework
+    // polished silver: each pixel gets a surface normal (round across a pole or the ring, or a flat bevelled face)
+    // and reflects a bright photographer's studio, so it stays silver whatever the fireworks do
     MP=prog(`attribute vec2 p;attribute vec2 ax;attribute float k;attribute vec3 fn;attribute float fl;uniform vec2 res;
 varying vec2 vax;varying float vk;varying vec3 vfn;varying float vfl;
 void main(){vax=ax;vk=k;vfn=fn;vfl=fl;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,0.,1.);}`,
-`precision mediump float;uniform vec3 glow;varying vec2 vax;varying float vk;varying vec3 vfn;varying float vfl;
+`precision mediump float;varying vec2 vax;varying float vk;varying vec3 vfn;varying float vfl;
 vec3 env(vec3 r){
-  vec3 L1=normalize(vec3(-.45,-.62,.64)),L2=normalize(vec3(.75,-.18,.63)),L3=normalize(vec3(.05,.85,.52));
-  float a=max(dot(r,L1),0.),b=max(dot(r,L2),0.),c=max(dot(r,L3),0.);
-  float f=max(r.z,0.);
-  float e=.11+.50*f*f                                                 // soft light from the viewer's side: the body of the silver
-        +1.25*pow(a,18.)+.36*pow(a,3.)                                  // key light, upper left: the bright streak
-        +.55*pow(b,14.)+.16*pow(b,3.)+.10*pow(c,4.);                    // rim light on the right, a little from below
-  e+=.10*exp(-r.y*r.y*22.)*(.4+.6*f);                                  // a soft horizon line
-  return vec3(e)+glow*(1.6*pow(max(r.z,0.),2.)+.6);
-}
+  vec3 A=normalize(vec3(-.5,-.62,.6)),B=normalize(vec3(.82,-.1,.56));
+  float a=max(dot(r,A),0.),b=max(dot(r,B),0.),up=-r.y,f=max(r.z,0.);
+  float wall=mix(.16,.62,smoothstep(-.8,.7,up));                    // floor dark, walls and ceiling light
+  float e=wall*(.75+.25*f)+.18*f*f
+         +1.1*smoothstep(.84,.95,a)+.35*pow(a,3.)                     // a big soft box, upper left
+         +.75*smoothstep(.9,.975,b)+.12*pow(b,4.);                    // a strip light on the right
+  e-=.10*smoothstep(.2,-.6,r.x);                                     // a darker side of the room, for contrast
+  return vec3(max(e,.03));}
+float hash(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   float k=clamp(vk,-.999,.999);
   vec3 n=vfl>.5?normalize(vfn):normalize(vec3(vax*k,sqrt(1.-k*k)));
   vec3 r=reflect(vec3(0.,0.,-1.),n);
-  float fres=.82+.18*pow(1.-max(n.z,0.),3.);
-  vec3 col=vec3(.90,.92,.95)*env(r)*fres;
-  col+=vec3(.012);                                                  // a hint of the metal's own grey
-  gl_FragColor=vec4(min(col,vec3(1.)),1.);}`);
+  vec3 col=vec3(.88,.9,.93)*env(r)*(.84+.16*pow(1.-n.z,3.));
+  col*=.975+.05*hash(floor(gl_FragCoord.xy*.5));                   // fine polishing grain
+  gl_FragColor=vec4(pow(min(col,vec3(1.)),vec3(.92)),1.);}`);
     vb=gl.createBuffer();ib=gl.createBuffer();mb=gl.createBuffer();
   }
   function texFor(k){
@@ -220,18 +219,27 @@ void main(){
     F(tip,Lp,C,-.42,.3);F(tip,C,Rp,.42,.3);F(Lp,B,C,-.4,-.34);F(C,B,Rp,.4,-.34);
     return out;
   }
-  // compass rose: eight ridged points and a domed hub, in the same chrome
+  // compass rose: four long points and four mid-size ones on the diagonals, each a ridge with two bevelled faces,
+  // inside a round silver ring broken where the long points cross it; the poles rise from the centre peak
   function metalRose(){
     const{base:c,rose:R}=M,out=[];
-    const F=(P,Q,S,n)=>{const l=Math.hypot(...n);for(const X of[P,Q,S])out.push(X[0],X[1],0,0,0,n[0]/l,n[1]/l,n[2]/l,1);};
-    const point=(ang,len,wd)=>{const ca=Math.cos(ang),sa=Math.sin(ang),tip=[c.x+ca*len,c.y+sa*len],px=-sa,py=ca;
-      const s1=[c.x+px*wd,c.y+py*wd],s2=[c.x-px*wd,c.y-py*wd],o=[c.x,c.y];
-      F(o,tip,s1,[px*.42+ca*.07,py*.42+sa*.07,1]);F(o,s2,tip,[-px*.42+ca*.07,-py*.42+sa*.07,1]);};
-    for(let i=0;i<4;i++)point(Math.PI/4+i*Math.PI/2,R*.6,R*.12);
-    for(let i=0;i<4;i++)point(-Math.PI/2+i*Math.PI/2,R,R*.16);
-    const hr=R*.1,N=20;for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2;
-      out.push(c.x,c.y,0,0,0,0,0,1,1);
-      for(const a of[a0,a1])out.push(c.x+Math.cos(a)*hr,c.y+Math.sin(a)*hr,0,0,0,Math.cos(a)*.6,Math.sin(a)*.6,.8,1);}
+    const push=(X,n)=>{const l=Math.hypot(n[0],n[1],n[2]);out.push(c.x+X[0]*R,c.y+X[1]*R,0,0,0,n[0]/l,n[1]/l,n[2]/l,1);};
+    const bend=(X,n)=>[n[0]+X[0]*.16,n[1]+X[1]*.16,n[2]];                 // the whole piece very slightly domed
+    const facet=(A,B,C)=>{const u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+      let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[2]<0)n=n.map(x=>-x);const l=Math.hypot(...n);n=n.map(x=>x/l);
+      for(const X of[A,B,C])push(X,bend(X,n));};
+    const RR=.64,RW=.032,GAP=.2;
+    for(let q=0;q<4;q++){const a0=-Math.PI/2+q*Math.PI/2+GAP,a1=a0+Math.PI/2-2*GAP,N=40,K=6;
+      for(let i=0;i<N;i++)for(let j=0;j<K;j++){
+        const A=[a0+(a1-a0)*i/N,a0+(a1-a0)*(i+1)/N],Kk=[-1+2*j/K,-1+2*(j+1)/K];
+        const pt=(a,k)=>[Math.cos(a)*(RR+k*RW),Math.sin(a)*(RR+k*RW)],nn=(a,k)=>[Math.cos(a)*k,Math.sin(a)*k,Math.sqrt(Math.max(0,1-k*k))+.05];
+        const T=[[A[0],Kk[0]],[A[1],Kk[0]],[A[0],Kk[1]],[A[1],Kk[0]],[A[1],Kk[1]],[A[0],Kk[1]]];
+        for(const[a,k]of T)push(pt(a,k),nn(a,k));}}
+    const star=(L,SH,HZ,off)=>{for(let q=0;q<4;q++){const a=off+q*Math.PI/2,T=[Math.cos(a)*L,Math.sin(a)*L,0],O=[0,0,HZ];
+      const s1=[Math.cos(a+Math.PI/4)*SH,Math.sin(a+Math.PI/4)*SH,0],s2=[Math.cos(a-Math.PI/4)*SH,Math.sin(a-Math.PI/4)*SH,0];
+      facet(O,T,s1);facet(O,s2,T);}};
+    star(.6,.13,.06,-Math.PI/4);      // the four mid-size points, behind
+    star(1,.19,.085,-Math.PI/2);      // the four long ones
     return out;
   }
   function drawMetal(arr,glow){
@@ -239,7 +247,7 @@ void main(){
     gl.bindBuffer(gl.ARRAY_BUFFER,mb);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);
     const at=(n,sz,off)=>{gl.enableVertexAttribArray(MP[n]);gl.vertexAttribPointer(MP[n],sz,gl.FLOAT,false,36,off*4);};
     at('p',2,0);at('ax',2,2);at('k',1,4);at('fn',3,5);at('fl',1,8);
-    gl.uniform2f(MP.res,FW,FH);gl.uniform3fv(MP.glow,glow);gl.drawArrays(gl.TRIANGLES,0,d.length/9);
+    gl.uniform2f(MP.res,FW,FH);gl.drawArrays(gl.TRIANGLES,0,d.length/9);
     for(const n of['ax','k','fn','fl'])gl.disableVertexAttribArray(MP[n]);
   }
   function drawScene(){
@@ -248,7 +256,7 @@ void main(){
     cloths.forEach((c,i)=>{drawCloth(c,glow);drawMetal(metalPole(M.poles[i]),glow);});drawMetal(metalRose(),glow);
   }
 
-  /* ---------- compass rose at the foot of the poles: eight silver points, no ring ---------- */
+  /* ---------- fallback compass rose (no WebGL): eight silver points ---------- */
   function drawRose(clear){
     const g=ox,{base:c,rose:R}=M;g.setTransform(1,0,0,1,0,0);if(clear)g.clearRect(0,0,FW,FH);g.save();g.translate(c.x,c.y);
     g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=R*.08;
