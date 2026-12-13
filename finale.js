@@ -1,13 +1,13 @@
 /* Closing screen, shown in place of the landing once the trip is over (after 2 June 2027, China time),
-   or with ?finale in the address. Fireworks of every colour over three flags on silver poles that rise
+   and never before: no preview switch. The phone's clock decides at once, then the web server's clock
+   (the Date header) confirms, so changing the date on a phone does not open it early while online. Fireworks of every colour over three flags on silver poles that rise
    from a compass rose: France on the left, China in the centre (flying towards France), the United States
    on the right. The flags are cloth: simulated in 3D (gravity, a gusting breeze) and lit with WebGL,
    with the fireworks' light on them. Starts as the opening Chinese flag is pulled off the screen. */
 (function(){
   const END=Date.UTC(2027,5,2,16); // midnight at the end of 2 June 2027 in China (UTC+8)
-  const force=window.FINALE_FORCE||/[?&]finale\b/.test(location.search);
   let skip=false;try{skip=sessionStorage.getItem('finale-skip')==='1';sessionStorage.removeItem('finale-skip');}catch(_){}
-  if(skip||(!force&&Date.now()<END))return;
+  if(skip||Date.now()<END)return;
   const root=document.getElementById('finale'),land=document.getElementById('landing');
   if(!root)return;
   root.hidden=false;if(land)land.hidden=true;document.documentElement.classList.add('finale-on');
@@ -52,14 +52,25 @@
   // language switch: changes this screen at once and is remembered for the rest of the site
   lg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.l===cur)return;
     try{localStorage.setItem('trip-lang',b.dataset.l);}catch(_){}applyLang(b.dataset.l);});
-  // the numbers page comes later
-  q('[data-data]').addEventListener('click',()=>{const t=q('.fn-soon');t.textContent=T.soon;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,1800);});
+  // the trip in numbers (numbers.js): this screen rests underneath while it is open
+  q('[data-data]').addEventListener('click',()=>{
+    if(!window.TripNumbers){const t=q('.fn-soon');t.textContent=T.soon;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,1800);return;}
+    stop();TripNumbers.open(cur,l=>{if(l!==cur)applyLang(l);start();q('[data-data]').focus({preventScroll:true});},explore);});
   // back into the full site (the departures board and the city maps)
-  q('[data-explore]').addEventListener('click',()=>{
+  function explore(){
     if(cur!==startLang){try{sessionStorage.setItem('finale-skip','1');}catch(_){}location.reload();return;} // the rest of the site follows the new language
     root.hidden=true;stop();document.documentElement.classList.remove('finale-on');
     if(typeof window.landingOn==='function')landingOn();else if(land)land.hidden=false;
-    window.dispatchEvent(new Event('resize'));});
+    window.dispatchEvent(new Event('resize'));}
+  q('[data-explore]').addEventListener('click',explore);
+  // a phone set to a later date: ask the web server for the real date and close this screen if the trip isn't over
+  function serverCheck(){fetch('manifest.webmanifest?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{
+    const d=Date.parse(r.headers.get('date')||'');if(!(d<END)||root.hidden)return;
+    if(window.TripNumbers)TripNumbers.close();
+    root.hidden=true;stop();document.documentElement.classList.remove('finale-on');
+    if(typeof window.landingOn==='function')landingOn();else if(land)land.hidden=false;
+    window.dispatchEvent(new Event('resize'));}).catch(()=>{});}
+  if(document.readyState==='complete')serverCheck();else addEventListener('load',serverCheck);
 
   const sky=q('#fncv'),sx=sky.getContext('2d'),glc=q('#flgl'),ov=q('#flcv'),ox=ov.getContext('2d');
   let W=0,H=0,dpr=1,FW=0,FH=0,raf=0,running=false,last=0,simT=0,acc=0;
@@ -361,7 +372,7 @@ void main(){
     else simT+=sec;
     render(simT);raf=requestAnimationFrame(frame);
   }
-  function start(){if(running)return;last=performance.now();
+  function start(){if(running||root.hidden)return;last=performance.now();
     if(reduce){staticSky();render(simT);return;}
     running=true;if(!showStart)showStart=last;if(performance.now()-showStart<SHOW)for(let i=0;i<3;i++)launch();raf=requestAnimationFrame(frame);}
   function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;}
