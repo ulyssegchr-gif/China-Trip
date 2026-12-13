@@ -97,7 +97,7 @@
     for(const c of[glc,ov]){c.width=FW;c.height=FH;}
     const tall=FH>FW*1.1,deg=Math.PI/180,A=(tall?19:29)*deg,R=tall?.36:.31;
     const hw=Math.sin(A)*.9+R*1.9*.8+.03;                      // half-width of the group, in pole lengths
-    const L=Math.min(FH*.74,FW*.49/hw),fh=L*R,rose=L*.25,base={x:FW/2,y:FH-rose*1.02};
+    const L=Math.min(FH*.74,FW*.49/hw),fh=L*R,rose=L*.18,base={x:FW/2,y:FH-rose*1.02};
     const pw=Math.max(3,L*.017);
     const poles=[{k:'fr',a:-A,side:-1,len:L*.9,ph:1.7},{k:'us',a:A,side:1,len:L*.9,ph:3.4},{k:'cn',a:0,side:-1,len:L,ph:0}];
     for(const p of poles){p.dx=Math.sin(p.a);p.dy=-Math.cos(p.a);p.top={x:base.x+p.dx*p.len,y:base.y+p.dy*p.len};}
@@ -108,7 +108,7 @@
   // units: one unit = the flag's height (about a metre), so gravity and wind are in real-world proportions
   const G=8.4,WIND=6.7,CW=1.25,CD=.95,DAMP=.994,DT=1/120,ITER=7;
   function makeCloth(p){
-    const NX=p.k==='us'?46:38,NY=25,n=NX*NY,asp=ASPECT[p.k],rx=asp/(NX-1),ry=1/(NY-1);
+    const NX=p.k==='us'?50:42,NY=27,n=NX*NY,asp=ASPECT[p.k],rx=asp/(NX-1),ry=1/(NY-1);
     const P=new Float32Array(n*3),Q=new Float32Array(n*3),N=new Float32Array(n*3),pin=new Uint8Array(n);
     const c={p,NX,NY,n,asp,rx,ry,P,Q,N,pin,S:M.fh};
     const fly=norm2(p.side,.9);
@@ -120,12 +120,37 @@
     for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*NX+i;
       if(i<NX-1)add(a,a+1,1);if(j<NY-1)add(a,a+NX,1);
       if(i<NX-1&&j<NY-1){add(a,a+NX+1,.9);add(a+1,a+NX,.9);}
-      if(i<NX-2)add(a,a+2,.15);if(j<NY-2)add(a,a+2*NX,.15);}
+      if(i<NX-2)add(a,a+2,.09);if(j<NY-2)add(a,a+2*NX,.09);}
     c.I=new Int32Array(I);c.R=new Float32Array(Rr);c.K=new Float32Array(K);
     const idx=[];for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i;idx.push(a,a+1,a+NX,a+1,a+NX+1,a+NX);}
-    c.idx=new Uint16Array(idx);c.V=new Float32Array(n*8);
+    c.idx=new Uint16Array(idx);c.A=new Float32Array(n);
+    // the picture is drawn from a finer grid, smoothly interpolated through the simulated points
+    const F=M.fh>230?3:2,RX=(NX-1)*F+1,RY=(NY-1)*F+1;
+    c.F=F;c.RX=RX;c.RY=RY;c.wx=crW(NX,F);c.wy=crW(NY,F);
+    c.T=new Float32Array(NY*RX*4);c.U=new Float32Array(RX*RY*4);c.V=new Float32Array(RX*RY*15);
+    const ridx=[];for(let j=0;j<RY-1;j++)for(let i=0;i<RX-1;i++){const a=j*RX+i;ridx.push(a,a+1,a+RX,a+1,a+RX+1,a+RX);}
+    c.ridx=new Uint16Array(ridx);
+    c.WG=new Float32Array(WNX*WNY*2);
     return c;
   }
+  // Catmull-Rom weights to go from N simulated points to (N-1)*F+1 drawn ones
+  function crW(N,F){const m=(N-1)*F+1,I=new Int32Array(m*4),W=new Float32Array(m*4);
+    for(let u=0;u<m;u++){const s=u/F,i=Math.min(N-2,Math.floor(s)),t=s-i,t2=t*t,t3=t2*t;
+      const w=[(-t3+2*t2-t)/2,(3*t3-5*t2+2)/2,(-3*t3+4*t2+t)/2,(t3-t2)/2];
+      for(let q=0;q<4;q++){I[u*4+q]=Math.max(0,Math.min(N-1,i-1+q));W[u*4+q]=w[q];}}
+    return{I,W,m};}
+  // smooth random field (value noise), for a wind that never repeats
+  function hsh(i,j,k){let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,1442695041))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))&65535)/32767.5-1;}
+  function vnoise(x,y,z){const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),fx=x-xi,fy=y-yi,fz=z-zi;
+    const u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz),L=(a,b,t)=>a+(b-a)*t;
+    return L(L(L(hsh(xi,yi,zi),hsh(xi+1,yi,zi),u),L(hsh(xi,yi+1,zi),hsh(xi+1,yi+1,zi),u),v),
+             L(L(hsh(xi,yi,zi+1),hsh(xi+1,yi,zi+1),u),L(hsh(xi,yi+1,zi+1),hsh(xi+1,yi+1,zi+1),u),v),w);}
+  const WNX=12,WNY=7;
+  // the wind on a coarse grid over the flag: a steady push, slow gusts, and swirls carried from the pole to the free end
+  function windField(c,t){const ph=c.p.ph,WG=c.WG,gust=1+.22*vnoise(t*.28+ph*5,1.3,ph);
+    for(let b=0;b<WNY;b++)for(let a=0;a<WNX;a++){const x=a/(WNX-1),y=b/(WNY-1),o=(b*WNX+a)*2;
+      const f=vnoise(x*2.6-y*.9-t*1.9+ph*7,y*1.5,t*.42+ph)+.3*vnoise(x*4.6-y*1.4-t*3.1,y*2.6+ph*3,t*.8)*(.3+x);
+      WG[o]=gust*(1+.12*vnoise(x*1.3-t*.8,y*1.2+ph,t*.25));WG[o+1]=f*(.68+.72*x);}}
   function norm2(x,y){const l=Math.hypot(x,y);return[x/l,y/l];}
   function dist(P,a,b){return Math.hypot(P[b*3]-P[a*3],P[b*3+1]-P[a*3+1],P[b*3+2]-P[a*3+2]);}
   // where row j of the hoist sits on the pole, in cloth units
@@ -137,14 +162,15 @@
       let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const L=Math.hypot(nx,ny,nz)||1;N[k*3]=nx/L;N[k*3+1]=ny/L;N[k*3+2]=nz/L;}
   }
   function step(c,t){
-    const{P,Q,N,NX,n,pin,I,R,K}=c,p=c.p,side=p.side,ph=p.ph,dt2=DT*DT;
-    normals(c);
+    const{P,Q,N,NX,n,pin,I,R,K,WG}=c,p=c.p,side=p.side,dt2=DT*DT;
+    normals(c);windField(c,t);
     for(let k=0;k<n;k++){if(pin[k])continue;
       const i=k%NX,j=(k/NX)|0,x=i/(NX-1),y=j/(c.NY-1),o=k*3;
       const vx=(P[o]-Q[o])/DT,vy=(P[o+1]-Q[o+1])/DT,vz=(P[o+2]-Q[o+2])/DT;
-      // a breeze with gusts that travel down the cloth, and a sideways flutter that makes the folds
-      const g=1+.2*Math.sin(t*1.05+ph-x*2.6)+.09*Math.sin(t*2.7+ph*1.7+x*4.1+y*1.3);
-      const wx=side*WIND*g,wy=-WIND*.06,wz=WIND*(.33*Math.sin(t*2.2+ph-x*5.6+y*1.1)+.15*Math.sin(t*3.7+ph*2.3+y*4.7-x*3.4)+.06*Math.sin(t*5.8-x*10.+y*2.));
+      // the wind here, read off the coarse field
+      const gx=x*(WNX-1),gy=y*(WNY-1),a0=Math.min(WNX-2,gx|0),b0=Math.min(WNY-2,gy|0),u=gx-a0,v=gy-b0,o0=(b0*WNX+a0)*2,o1=o0+WNX*2;
+      const g=(WG[o0]*(1-u)+WG[o0+2]*u)*(1-v)+(WG[o1]*(1-u)+WG[o1+2]*u)*v,fz=(WG[o0+1]*(1-u)+WG[o0+3]*u)*(1-v)+(WG[o1+1]*(1-u)+WG[o1+3]*u)*v;
+      const wx=side*WIND*g,wy=-WIND*.06,wz=WIND*fz;
       const rx=wx-vx,ry=wy-vy,rz=wz-vz,nx=N[o],ny=N[o+1],nz=N[o+2],dn=nx*rx+ny*ry+nz*rz;
       const ax=CW*dn*nx+CD*rx,ay=CW*dn*ny+CD*ry+G,az=CW*dn*nz+CD*rz;
       const px=P[o],py=P[o+1],pz=P[o+2];
@@ -172,19 +198,42 @@
     for(let i=0;i<na;i++){const a=gl.getActiveAttrib(p,i).name;loc[a]=gl.getAttribLocation(p,a);}
     for(let i=0;i<nu;i++){const u=gl.getActiveUniform(p,i).name;loc[u]=gl.getUniformLocation(p,u);}return loc;}
   function glInit(){
-    CP=prog(`attribute vec3 p;attribute vec2 uv;attribute vec3 nr;uniform vec2 res;varying vec2 vu;varying vec3 vn;
-void main(){vu=uv;vn=nr;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,clamp(.5-p.z*.0004,0.,1.),1.);}`,
-`precision mediump float;uniform sampler2D tex;uniform vec3 glow;uniform float asp;varying vec2 vu;varying vec3 vn;
+    // the flags: daylight-photo fabric under a floodlight. Lighting in linear light, then a film-like tone curve.
+    // Shadows in the folds come from how the cloth curves (vao), the fabric has a soft sheen and lets light through.
+    CP=prog(`attribute vec3 p;attribute vec2 uv;attribute vec3 nr;attribute float ao;attribute vec3 tu;attribute vec3 tv;uniform vec2 res;varying vec2 vu;varying vec3 vn;varying float vao;varying vec3 vtu;varying vec3 vtv;
+void main(){vu=uv;vn=nr;vao=ao;vtu=tu;vtv=tv;gl_Position=vec4(p.x/res.x*2.-1.,1.-p.y/res.y*2.,clamp(.5-p.z*.0004,0.,1.),1.);}`,
+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D tex;uniform vec3 glow;uniform float tm;uniform float ph;uniform float asp;varying vec2 vu;varying vec3 vn;varying float vao;varying vec3 vtu;varying vec3 vtv;
+vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
-  vec3 n=normalize(vn);if(n.z<0.)n=-n;                              // both faces of the cloth catch the light
-  vec3 L=normalize(vec3(-.42,-.58,.70));float d=max(dot(n,L),0.);
-  float bounce=max(dot(n,normalize(vec3(.3,.8,.5))),0.)*.12;          // a little light from the fireworks below and around
-  vec3 Hh=normalize(L+vec3(0.,0.,1.));float sp=pow(max(dot(n,Hh),0.),26.)*.22;
-  vec3 c=texture2D(tex,vu).rgb;
-  float e=min(min(vu.x,1.-vu.x)*asp,min(vu.y,1.-vu.y));float hem=1.-.2*(1.-smoothstep(0.,.022,e));
-  float graze=1.-.32*(1.-n.z);
-  vec3 col=c*(.18+.95*d+bounce)*hem*graze+vec3(sp)+c*glow*(.4+.6*n.z);
-  gl_FragColor=vec4(col,1.);}`);
+  vec3 n=normalize(vn);float sd=n.z<0.?-1.:1.;n*=sd;                   // the face we see
+  // small ripples running from the pole to the free end, too fine for the simulation: they only bend the light
+  float x=vu.x,y=vu.y,A=.0045*(.2+.8*x)*(.6+.4*sin(tm*.9+ph*3.+x*2.));
+  float k1=6.2832*(x*4.2-tm*1.3+ph)+y*1.4+.7*sin(y*4.+tm*.6+ph),k2=6.2832*(x*7.3-tm*2.2+ph*1.7)-y*2.6;
+  float su=A*(26.4*cos(k1)+.4*45.9*cos(k2)),sv=A*((1.4+2.8*cos(y*4.+tm*.6+ph))*cos(k1)-.4*2.6*cos(k2))*asp;
+  n=normalize(n-sd*(su*normalize(vtu)+sv*normalize(vtv)));
+  vec3 alb=pow(texture2D(tex,vu).rgb,vec3(2.2));
+  float ao=vao;
+  vec3 L=normalize(vec3(-.6,-.62,.5)),V=vec3(0.,0.,1.),H=normalize(L+V);
+  float ndl=dot(n,L),ndh=max(dot(n,H),0.),ndv=max(n.z,.05);
+  float dif=max((ndl+.12)/1.12,0.);                                      // fabric scatters a little past the terminator
+  float a2=.36;float dd=ndh*ndh*(a2-1.)+1.;float ggx=a2/(3.1416*dd*dd); // soft polyester gloss
+  float fr=.04+.96*pow(1.-max(dot(H,V),0.),5.);
+  float spec=ggx*fr*max(ndl,0.)*.55;
+  float sh=pow(1.-ndh*ndh,1.3);float sheen=sh*max(ndl,0.)*.32;           // the velvety brightening at grazing angles
+  float through=max(-ndl,0.);                                            // light coming through the cloth from the lit side
+  vec3 key=vec3(1.,.96,.9)*2.1;
+  vec3 col=alb*key*dif*mix(.22,1.,ao)
+          +key*spec*ao
+          +sqrt(alb)*key*sheen*.35*ao
+          +alb*key*through*.22*(.5+.5*ao)
+          +alb*vec3(.03,.035,.05)*ao;                                     // the night sky (the fireworks never tint the flags)
+  col=aces(col*1.05);
+  gl_FragColor=vec4(pow(col,vec3(1./2.2)),1.);}`);
     // polished silver: each pixel gets a surface normal (round across a pole or the ring, or a flat bevelled face)
     // and reflects a bright photographer's studio, so it stays silver whatever the fireworks do
     MP=prog(`attribute vec2 p;attribute vec2 ax;attribute float k;attribute vec3 fn;attribute float fl;uniform vec2 res;
@@ -210,28 +259,78 @@ void main(){
   gl_FragColor=vec4(pow(min(col,vec3(1.)),vec3(.92)),1.);}`);
     vb=gl.createBuffer();ib=gl.createBuffer();mb=gl.createBuffer();
   }
+  // the flag as made: sewn panels or stripes, double-stitched hems, a white canvas header with two brass grommets
+  function flagTex(k){
+    const h=512,w=Math.round(h*ASPECT[k]),f=pic(w,h,(g,w,h)=>{const u=h/100;g.drawImage(flagPic(k,h),0,0,w,h);
+      const line=(x0,y0,x1,y1,col,lw,dash)=>{g.save();g.strokeStyle=col;g.lineWidth=lw;if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.restore();};
+      const st=[u*.9,u*.55];
+      if(k==='fr')for(const x of[w/3,2*w/3]){line(x,0,x,h,'rgba(0,0,0,.22)',u*.45);line(x+u*.9,0,x+u*.9,h,'rgba(0,0,0,.18)',u*.22,st);line(x-u*.9,0,x-u*.9,h,'rgba(0,0,0,.18)',u*.22,st);}
+      if(k==='us'){const s=h/13;for(let i=1;i<13;i++){const y=i*s,x0=i<7?w*.76/1.9:0;line(x0,y,w,y,'rgba(0,0,0,.16)',u*.3);}
+        line(w*.76/1.9,0,w*.76/1.9,7*s,'rgba(0,0,0,.2)',u*.35);}
+      if(k==='cn'){const uu=w/30;g.save();g.fillStyle='#ffde00';g.strokeStyle='rgba(120,40,0,.35)';g.lineWidth=u*.25;
+        star(g,5*uu,5*uu,3*uu,0);g.stroke();for(const[x,y]of[[10,2],[12,4],[12,7],[10,9]]){star(g,x*uu,y*uu,uu,Math.atan2(5-x,-(5-y)));g.stroke();}g.restore();}
+      // hems: the fly end folded twice, top and bottom once, each with a row of stitches
+      const fh=u*2.6;g.fillStyle='rgba(0,0,0,.1)';g.fillRect(w-fh,0,fh,h);g.fillRect(0,0,w,u*1.2);g.fillRect(0,h-u*1.2,w,u*1.2);
+      line(w-fh*.75,0,w-fh*.75,h,'rgba(0,0,0,.28)',u*.22,st);line(w-fh*.3,0,w-fh*.3,h,'rgba(0,0,0,.22)',u*.22,st);
+      line(0,u*.85,w,u*.85,'rgba(0,0,0,.22)',u*.2,st);line(0,h-u*.85,w,h-u*.85,'rgba(0,0,0,.22)',u*.2,st);
+      // the header along the pole
+      const hw=u*6;const hg=g.createLinearGradient(0,0,hw,0);hg.addColorStop(0,'#e9e5da');hg.addColorStop(1,'#f4f1e8');
+      g.fillStyle=hg;g.fillRect(0,0,hw,h);line(hw,0,hw,h,'rgba(0,0,0,.25)',u*.35);line(hw-u*.8,0,hw-u*.8,h,'rgba(0,0,0,.25)',u*.2,st);
+      for(let x=0;x<hw;x+=u*.5)line(x,0,x,h,'rgba(0,0,0,.035)',u*.18);
+      for(const y of[u*5,h-u*5]){const gr=g.createRadialGradient(hw*.45-u*.4,y-u*.4,u*.2,hw*.45,y,u*1.9);
+        gr.addColorStop(0,'#fff3c8');gr.addColorStop(.45,'#c9a24a');gr.addColorStop(1,'#6e5218');
+        g.fillStyle=gr;g.beginPath();g.arc(hw*.45,y,u*1.75,0,7);g.fill();g.fillStyle='#2a2418';g.beginPath();g.arc(hw*.45,y,u*.85,0,7);g.fill();}
+      // a faint weave, so the cloth is not a flat print
+      g.globalAlpha=.05;g.fillStyle='#000';for(let y=0;y<h;y+=2)g.fillRect(0,y,w,1);
+      g.globalAlpha=.035;for(let x=0;x<w;x+=2)g.fillRect(x,0,1,h);g.globalAlpha=1;});
+    // into a power-of-two picture, so it can be smoothly scaled down (mipmaps)
+    return pic(1024,512,(g,W,H)=>g.drawImage(f,0,0,W,H));
+  }
   function texFor(k){
-    const h=Math.min(512,Math.max(128,Math.round(M.fh*1.6))),key=k+h;
-    if(tex[key])return tex[key];
+    if(tex[k])return tex[k];
     const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,flagPic(k,h));
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,flagTex(k));gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    return tex[key]=t;
+    const af=gl.getExtension('EXT_texture_filter_anisotropic');if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,4);
+    return tex[k]=t;
+  }
+  // how much each point sits in a fold: curvature measured at two scales, towards the viewer
+  function folds(c){
+    const{P,N,A,NX,NY}=c,h=c.ry;
+    const at=(i,j)=>Math.max(0,Math.min(NY-1,j))*NX+Math.max(0,Math.min(NX-1,i));
+    for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i,o=k*3,s=N[o+2]<0?-1:1;let cv=0;
+      for(const[r,w]of[[1,1],[2,.5],[4,.22]]){const q=[at(i-r,j),at(i+r,j),at(i,j-r),at(i,j+r)];let lx=0,ly=0,lz=0;
+        for(const m of q){lx+=P[m*3];ly+=P[m*3+1];lz+=P[m*3+2];}
+        lx=lx/4-P[o];ly=ly/4-P[o+1];lz=lz/4-P[o+2];cv+=w*(lx*N[o]+ly*N[o+1]+lz*N[o+2])*s/(r*r*h*h);}
+      A[k]=cv;}
   }
   function drawCloth(c,glow){
-    normals(c);const{P,N,V,NX,NY,n,S}=c;
-    for(let k=0;k<n;k++){const o=k*3,v=k*8;V[v]=P[o]*S;V[v+1]=P[o+1]*S;V[v+2]=P[o+2]*S;V[v+3]=(k%NX)/(NX-1);V[v+4]=((k/NX)|0)/(NY-1);V[v+5]=N[o];V[v+6]=N[o+1];V[v+7]=N[o+2];}
+    normals(c);folds(c);
+    const{P,A,NX,NY,RX,RY,T,U,V,S,wx,wy}=c;
+    // across each simulated row, then down each column
+    for(let j=0;j<NY;j++)for(let u=0;u<RX;u++){let x=0,y=0,z=0,a=0;
+      for(let q=0;q<4;q++){const k=j*NX+wx.I[u*4+q],w=wx.W[u*4+q];x+=P[k*3]*w;y+=P[k*3+1]*w;z+=P[k*3+2]*w;a+=A[k]*w;}
+      const o=(j*RX+u)*4;T[o]=x;T[o+1]=y;T[o+2]=z;T[o+3]=a;}
+    for(let v=0;v<RY;v++)for(let u=0;u<RX;u++){let x=0,y=0,z=0,a=0;
+      for(let q=0;q<4;q++){const o=(wy.I[v*4+q]*RX+u)*4,w=wy.W[v*4+q];x+=T[o]*w;y+=T[o+1]*w;z+=T[o+2]*w;a+=T[o+3]*w;}
+      const o=(v*RX+u)*4;U[o]=x;U[o+1]=y;U[o+2]=z;U[o+3]=a;}
+    for(let v=0;v<RY;v++)for(let u=0;u<RX;u++){const k=v*RX+u,o=k*4,e=k*15;
+      const l=(v*RX+Math.max(0,u-1))*4,r=(v*RX+Math.min(RX-1,u+1))*4,up=(Math.max(0,v-1)*RX+u)*4,dn=(Math.min(RY-1,v+1)*RX+u)*4;
+      const ax=U[r]-U[l],ay=U[r+1]-U[l+1],az=U[r+2]-U[l+2],bx=U[dn]-U[up],by=U[dn+1]-U[up+1],bz=U[dn+2]-U[up+2];
+      let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const L=Math.hypot(nx,ny,nz)||1;
+      V[e]=U[o]*S;V[e+1]=U[o+1]*S;V[e+2]=U[o+2]*S;V[e+3]=u/(RX-1);V[e+4]=v/(RY-1);V[e+5]=nx/L;V[e+6]=ny/L;V[e+7]=nz/L;
+      V[e+8]=Math.max(.18,Math.min(1.08,1-U[o+3]*.24));
+      const la=Math.hypot(ax,ay,az)||1,lb=Math.hypot(bx,by,bz)||1;V[e+9]=ax/la;V[e+10]=ay/la;V[e+11]=az/la;V[e+12]=bx/lb;V[e+13]=by/lb;V[e+14]=bz/lb;}            // in a fold: darker; on a ridge: a touch brighter
     gl.useProgram(CP.prog);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,V,gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(CP.p);gl.vertexAttribPointer(CP.p,3,gl.FLOAT,false,32,0);
-    gl.enableVertexAttribArray(CP.uv);gl.vertexAttribPointer(CP.uv,2,gl.FLOAT,false,32,12);
-    gl.enableVertexAttribArray(CP.nr);gl.vertexAttribPointer(CP.nr,3,gl.FLOAT,false,32,20);
+    const va=(n,sz,off)=>{gl.enableVertexAttribArray(CP[n]);gl.vertexAttribPointer(CP[n],sz,gl.FLOAT,false,60,off*4);};
+    va('p',3,0);va('uv',2,3);va('nr',3,5);va('ao',1,8);va('tu',3,9);va('tv',3,12);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texFor(c.p.k));gl.uniform1i(CP.tex,0);
-    gl.uniform2f(CP.res,FW,FH);gl.uniform3fv(CP.glow,glow);gl.uniform1f(CP.asp,c.asp);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,c.idx,gl.DYNAMIC_DRAW);
-    gl.drawElements(gl.TRIANGLES,c.idx.length,gl.UNSIGNED_SHORT,0);
-    gl.disableVertexAttribArray(CP.uv);gl.disableVertexAttribArray(CP.nr);
+    gl.uniform2f(CP.res,FW,FH);gl.uniform3fv(CP.glow,glow);gl.uniform1f(CP.tm,simT);gl.uniform1f(CP.ph,c.p.ph);gl.uniform1f(CP.asp,c.asp);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,c.ridx,gl.DYNAMIC_DRAW);
+    gl.drawElements(gl.TRIANGLES,c.ridx.length,gl.UNSIGNED_SHORT,0);
+    for(const n of['uv','nr','ao','tu','tv'])gl.disableVertexAttribArray(CP[n]);
   }
   // geometry for the metal: [x, y, ax, ay, k, nx, ny, nz, flat]
   function metalPole(p){
