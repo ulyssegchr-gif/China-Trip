@@ -178,17 +178,26 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- offline install ---------- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  // a page that was already running offline is told when a newer version of the site has been saved
-  // (the very first install also takes control of the page: that one is not an update)
-  let hadController=!!navigator.serviceWorker.controller,shown=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    const was=hadController;hadController=true;if(!was||shown)return;shown=true;
+  // a new version of the site has taken over: if this page is already that version, nothing to do; otherwise reload
+  // at once when the page was only just opened or is in the background, else offer the button and reload by itself
+  // the next time the person comes back to the page (nobody loses what they are reading)
+  const mine=(document.querySelector('meta[name=app-version]')||{}).content||'',opened=Date.now();let asked=false;
+  const reload=()=>{try{const t=+sessionStorage.getItem('sw-reload')||0;if(Date.now()-t<20000)return;sessionStorage.setItem('sw-reload',String(Date.now()));}catch(_){}location.reload();};
+  function newer(v){
+    if(v&&v===mine||asked)return;
+    if(document.hidden||Date.now()-opened<60000){reload();return;}
+    asked=true;
     const b=el(`<div class="update" role="status"><span>${esc(UI.update)}</span><button type="button">${esc(UI.updateBtn)}</button></div>`);
-    b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b);
-  });
+    b.querySelector('button').onclick=reload;document.body.appendChild(b);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reload();});
+  }
+  navigator.serviceWorker.addEventListener('message',e=>{
+    if(e.data==='cached')$('sidefoot').textContent=UI.saved+' · '+UI.foot;
+    else if(e.data&&e.data.t==='new-version'){if(e.ports&&e.ports[0])e.ports[0].postMessage('ok');newer(e.data.v);}});
   navigator.serviceWorker.register('sw.js').then(reg=>{
-    navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='cached')$('sidefoot').textContent=UI.saved+' · '+UI.foot;});
-    // look for a new version whenever the app comes back to the screen, and every half hour
+    // look for a new version right away (the browser on its own may wait a minute), whenever the app comes back
+    // to the screen, and every half hour
+    reg.update().catch(()=>{});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
     setInterval(()=>reg.update().catch(()=>{}),30*60e3);
   }).catch(()=>{});
