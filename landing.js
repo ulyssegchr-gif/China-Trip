@@ -37,6 +37,8 @@ function makeSky(cv,opt){
   const HOLE=[[887.6,228],[900.4,228],[897.6,206],[890.4,206]];
   const SZMID=[[280,291,88],[349,361,126],[364,377,98],[381,388,70],[413,425,116],[427,436,82],[462,474,104]];
   // where the landmarks stand: nothing low is drawn in front of these, and no window of a building behind shows through them
+  // the red beacons; two on the same roof (same height, close together) share one rhythm and blink together
+  const BEA=[...SHB,...HKB,...SZB,...GZB],BEG=BEA.map(b=>BEA.findIndex(o=>Math.abs(o[1]-b[1])<.6&&Math.abs(o[0]-b[0])<35));
   const LMX=[[24,78],[83,113],[123,170],[182,217],[280,316],[320,357],[380,420],[434,470],[497,618],[632,668],[681,734],[762,826],[822,851],[860,901],[904,980]];
   const inLM=(a,b)=>LMX.some(([l,r])=>a<r+1&&b>l-1);
   const SHT=(()=>{const xl=h=>925+7*(h/300)**1.4,xr=h=>958-10*(h/300)**1.15;const L=[],R=[];for(let h=0;h<=292;h+=4)L.push([xl(h),h]);for(let h=300;h>=0;h-=4)R.push([xr(h),h]);return[...L,[xl(292)+2,295],...R];})();
@@ -44,7 +46,7 @@ function makeSky(cv,opt){
   function size(){
     const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     GY=Math.round(H*opt.ground);SG=!!opt.single&&W<900;const top=opt.top?opt.top():0,K=1.1,S0=SG?W*.84/226:W>=900?W/1000:W*.8/215;
-    V=Math.max(.05,Math.min(S0*K,(GY-top-(W>=900?26:34))/300));S=Math.min(S0,V/K);WW=1000*S;build();}
+    V=Math.max(.05,Math.min(S0*K,(GY-top-(W>=900?26:SG?14:34))/300));S=Math.min(S0,V/K);WW=1000*S;build();}
   function build(){
     seed=11;base=document.createElement('canvas');base.width=Math.round(WW*dpr);base.height=Math.round(H*dpr);const c=base.getContext('2d');c.scale(dpr,dpr);
     tops=[];beacons=[];streaks=[];boats=[];
@@ -108,14 +110,16 @@ function makeSky(cv,opt){
     if(api.now){const k=CL.findIndex(c=>c.id===api.now);return{a:cx(k),ka:k,e:0};}
     const P=8,F=1.2,i=Math.floor(t/P)%4,j=(i+1)%4,r=t%P,f=r<P-F?0:(r-(P-F))/F;
     return{a:cx(i),ka:i,b:cx(j),kb:j,e:f*f*(3-2*f)};}
+  // the sky: gradient, twinkling stars, and the glow of the city on the low sky
+  function bg(c,t,so){
+    const g=c.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#03071a');g.addColorStop(.45,'#070e2c');g.addColorStop(.8,'#121d50');g.addColorStop(1,'#34295b');c.fillStyle=g;c.fillRect(0,0,W,GY+1);
+    for(const s of stars){c.fillStyle=`rgba(255,255,255,${.28+.28*Math.sin(t*1.2+s.p)})`;c.fillRect(s.x-so,s.y,s.r,s.r);}
+    const hz=c.createLinearGradient(0,GY-130*V,0,GY);hz.addColorStop(0,'rgba(255,140,100,0)');hz.addColorStop(1,'rgba(255,140,100,.1)');c.fillStyle=hz;c.fillRect(0,GY-130*V,W,130*V+1);}
   function scene(c,OX,k,t){
     c.setTransform(dpr,0,0,dpr,0,0);
     // one continuous sky from the top of the page down to the horizon
-    const g=c.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#03071a');g.addColorStop(.45,'#070e2c');g.addColorStop(.8,'#121d50');g.addColorStop(1,'#34295b');c.fillStyle=g;c.fillRect(0,0,W,GY+1);
     const so=SG?0:OX*.3;
-    for(const s of stars){c.fillStyle=`rgba(255,255,255,${.28+.28*Math.sin(t*1.2+s.p)})`;c.fillRect(s.x-so,s.y,s.r,s.r);}
-    // the glow of the city on the low sky
-    const hz=c.createLinearGradient(0,GY-130*V,0,GY);hz.addColorStop(0,'rgba(255,140,100,0)');hz.addColorStop(1,'rgba(255,140,100,.1)');c.fillStyle=hz;c.fillRect(0,GY-130*V,W,130*V+1);
+    bg(c,t,so);
     c.save();c.translate(-OX,0);
     if(k!=null){c.beginPath();c.rect((CL[k].a-10)*S,0,(CL[k].b-CL[k].a+20)*S,H);c.clip();}
     CL.forEach(cl=>{const x=(cl.a+cl.b)/2*S,gl=c.createRadialGradient(x,GY,0,x,GY,(cl.b-cl.a)*S*.75),on=api.now===cl.id;gl.addColorStop(0,`rgba(255,150,90,${on?.28:.13})`);gl.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=gl;c.fillRect(cl.a*S-90,0,(cl.b-cl.a)*S+180,GY);});
@@ -152,12 +156,17 @@ function makeSky(cv,opt){
     glow(793,42,26*S,'rgba(255,80,170,'+(.22+.08*Math.sin(t*.9)).toFixed(3)+')');glow(793,127,22*S,'rgba(190,110,255,'+(.2+.08*Math.sin(t*.9+1)).toFixed(3)+')');
     glow(880,228,16*S,'rgba(120,180,255,.20)');glow(942,288,16*S,'rgba(130,190,255,.20)');glow(836.5,172,11*S,'rgba(255,200,110,.22)');
     // Shanghai's and Hong Kong's beacons: small, each blinking on its own rhythm
-    c.fillStyle='#ff3b30';[...SHB,...HKB,...SZB,...GZB].forEach(([x,h],i)=>{if(Math.sin(t*(1.7+.37*i)+i*2.1)>.45){c.beginPath();c.arc(...P(x,h),.95*Math.max(1,S),0,7);c.fill();glow(x,h,4*Math.max(1,S),'rgba(255,60,48,.35)');c.fillStyle='#ff3b30';}});
+    c.fillStyle='#ff3b30';BEA.forEach(([x,h],n)=>{const i=BEG[n];if(Math.sin(t*(1.7+.37*i)+i*2.1)>.45){c.beginPath();c.arc(...P(x,h),.95*Math.max(1,S),0,7);c.fill();glow(x,h,4*Math.max(1,S),'rgba(255,60,48,.35)');c.fillStyle='#ff3b30';}});
     c.globalAlpha=1;
     if(Math.sin(t*2)>.2){c.fillStyle='#ff3b30';for(const[x,h]of[[650.2,286.2],...beacons]){c.beginPath();c.arc(...P(x,h),1.7*Math.max(1,S),0,7);c.fill();}}
     // a light mist over the feet of the towers
     const mist=c.createLinearGradient(0,GY-46*V,0,GY);mist.addColorStop(0,'rgba(80,66,130,0)');mist.addColorStop(1,'rgba(80,66,130,.18)');c.fillStyle=mist;c.fillRect(OX-20,GY-46*V,W+40,46*V);
     c.restore();
+    if(k!=null){   // soften the city's sides: fade it out over its last few pixels, then put the sky back behind
+      c.setTransform(dpr,0,0,dpr,0,0);const L=(CL[k].a-10)*S-OX,R=(CL[k].b+10)*S-OX,e=Math.min(40,(R-L)*.14)/(R-L);
+      const m=c.createLinearGradient(L,0,R,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(e,'rgba(0,0,0,1)');m.addColorStop(1-e,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');
+      c.globalCompositeOperation='destination-in';c.fillStyle=m;c.fillRect(0,0,W,H);
+      c.globalCompositeOperation='destination-over';bg(c,t,0);c.globalCompositeOperation='source-over';}
   }
   function water(OX,k,al,t){
     ctx.save();ctx.setTransform(dpr,0,0,dpr,-OX*dpr,0);ctx.globalAlpha=al;
@@ -231,8 +240,8 @@ function makeBoard(root,slugs){
   function layout(cap){
     root.style.maxWidth='';const w=measure();mode=w>=640?'wide':w>=430?'mid':'narrow';
     const cells=total(),gaps=mode==='wide'?3:2,fitW=Math.floor((w-cells*2)/(cells+gaps*.6));
-    // phones keep the size that fits the width (the page scrolls a little); wider screens may shrink to fit the height
-    cell=Math.max(11,Math.min(fitW,mode==='narrow'?22:Math.max(15,cap||26),26));
+    // phones use the size that fits the width, a little smaller on a short screen; wider screens may shrink to fit the height
+    cell=Math.max(11,Math.min(fitW,mode==='narrow'?Math.min(22,Math.max(14,cap||22)):Math.max(15,cap||26),26));
     const g=Math.round(cell*.6),cs=getComputedStyle(root),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
     root.style.setProperty('--c',cell+'px');root.style.setProperty('--g',g+'px');root.dataset.mode=mode;
     root.style.maxWidth=Math.max(mode==='narrow'?0:540,cells*(cell+2)-2*(gaps+1)+gaps*g+12+pad+2)+'px';
@@ -289,14 +298,16 @@ window.TripLanding=(function(){
     top:()=>head.getBoundingClientRect().bottom-wrap.getBoundingClientRect().top+4});
   const board=makeBoard(panel,slugs);
   let on=false,rz=0,st=null;
-  // the towers get at least about a third of the screen; the board slides up over the water and takes the rest,
-  // its letters shrinking if needed; on very short screens the page scrolls a little rather than squash the city
+  // the towers get a good share of the screen; the board slides up over the water and takes the rest,
+  // its letters shrinking if needed. On a phone the page never scrolls: the city shrinks instead, down to a
+  // small minimum (only a very short screen would still scroll a little)
   function fit(){
-    const vh=land.clientHeight,boardBox=$('ldboard'),gap=st&&st.city?48:34,ov=H=>Math.max(0,Math.round(H*(1-G)-gap));
-    const headB=head.offsetHeight,Tmin=Math.max(130,Math.min(320,vh*(land.clientWidth>=640?.24:.4))),minSky=Math.ceil((headB+Tmin+30)/G);
+    const vh=land.clientHeight,phone=land.clientWidth<640,boardBox=$('ldboard'),gap=st&&st.city?48:34,ov=H=>Math.max(0,Math.round(H*(1-G)-gap));
+    const headB=head.offsetHeight,sky=T=>Math.ceil((headB+T+30)/G);
+    const Tpref=phone?Math.max(150,Math.min(300,vh*.32)):Math.max(130,Math.min(320,vh*.24)),Tmin=phone?90:Tpref;
     let c=board.layout(26);board.render(false);
-    while(minSky-ov(minSky)+boardBox.offsetHeight>vh&&c>15){const n=board.layout(c-1);if(n>=c)break;c=n;board.render(false);}
-    const H=Math.round(Math.max(minSky,Math.min(vh*.66,700,(vh-boardBox.offsetHeight-gap)/G)));
+    while(sky(Tpref)-ov(sky(Tpref))+boardBox.offsetHeight>vh&&c>14){const n=board.layout(c-1);if(n>=c)break;c=n;board.render(false);}
+    const H=Math.round(Math.max(sky(Tmin),Math.min(vh*.66,700,(vh-boardBox.offsetHeight-gap)/G)));
     wrap.style.height=H+'px';land.style.setProperty('--ov',ov(H)+'px');
   }
   function status(s){const first=!st,changed=!st||st.today!==s.today||st.text!==s.text,refit=!!(st&&st.city)!==!!s.city;st=s;board.set(s);sky.now=s.city||null;

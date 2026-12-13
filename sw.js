@@ -1,6 +1,6 @@
 /* Offline support: everything the app needs (about 14 MB, mostly map data) is saved on install,
    then served from the device. Bump VERSION whenever the app or data changes. */
-const VERSION='china-trip-v21',PHOTOS='china-trip-photos';
+const VERSION='china-trip-v22',PHOTOS='china-trip-photos';
 const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','landing.js','finale.js','numbers.js','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
   'region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js','sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];
