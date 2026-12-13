@@ -26,8 +26,11 @@ drawFlag($('miniflag').getContext('2d'),0,0,60,40);
 /* ---------- side bar ---------- */
 const ICON_HOME='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
 const ICON_INFO='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
+const ICON_DAY='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/></svg>';
+const DTN=window.TRIP_LANG==='en'?'Daily program':'Programme du jour';
 $('nav').innerHTML=`<a href="#home" data-r="home"><span class="ic">${ICON_HOME}</span><span class="t">${esc(UI.home)}</span></a>
-  <a href="#the-trip" data-r="the-trip"><span class="ic">${ICON_INFO}</span><span class="t">${esc(UI.trip)}<small>${esc(UI.tripNav)}</small></span></a><hr>`+
+  <a href="#the-trip" data-r="the-trip"><span class="ic">${ICON_INFO}</span><span class="t">${esc(UI.trip)}<small>${esc(UI.tripNav)}</small></span></a>
+  <a href="#today" data-r="today"><span class="ic">${ICON_DAY}</span><span class="t">${esc(DTN)}</span></a><hr>`+
   CITIES.map(c=>`<a href="#${c.slug}" data-r="${c.slug}" data-city="${c.id}"><span class="ic">${c.short}</span><span class="t">${esc(c.name)}<small>${esc(c.dates)} · ${c.nights} ${esc(UI.nights)}</small></span></a>
   <div class="sub" data-sub="${c.id}" hidden><a href="#${c.slug}" data-r="${c.slug}">${esc(UI.map)}</a><a href="#${c.slug}-guide" data-r="${c.slug}-guide">${esc(UI.guide)}</a></div>`).join('');
 $('sidefoot').textContent=UI.foot;
@@ -45,7 +48,8 @@ function el(html){const d=document.createElement('div');d.innerHTML=html.trim();
 const before=el(`<section class="page" data-page="the-trip" hidden><header class="phead"><div><h1>${esc(UI.trip)}</h1><p class="sub">${esc(UI.tripSub)}</p></div></header>
   <div class="guide"><article>${TRIP.tripPage}</article>
   <aside class="facts"><h3>${esc(UI.glance)}</h3><dl><dt>${esc(UI.traveller)}</dt><dd>Ulysse</dd><dt>${esc(UI.datesL)}</dt><dd>${esc(UI.datesV)}</dd>${CITIES.map(c=>`<dt>${esc(c.name)} · ${c.nights} ${esc(UI.nights)}</dt><dd>${esc(c.dates)} · ${esc(c.hotel)}</dd>`).join('')}<dt>${esc(UI.total)}</dt><dd>${esc(UI.t(UI.totalV,{n:CITIES.reduce((a,c)=>a+c.nights,0)}))}</dd></dl></aside></div></section>`);
-pages.appendChild(before);
+pages.appendChild(before);pages.appendChild(TripDaily.page);
+const dayPage=r=>r==='today'?TripDaily.page:null;
 CITIES.forEach(c=>{
   const s=el(`<section class="page" data-page="${c.slug}" data-city="${c.id}" hidden>
     <header class="phead"><div><h1>${esc(c.name)}<span class="zh">${c.zh}</span></h1><p class="sub">${esc(c.sub)}</p><p class="live" data-live="${c.id}"></p></div>
@@ -67,7 +71,7 @@ function moveTabs(sec,tab){
 function parse(hash){
   const r=(hash||'').replace(/^#/,'')||'home';
   if(r==='before-you-go')return{r:'the-trip'};
-  if(r==='home'||r==='the-trip')return{r};
+  if(r==='home'||r==='the-trip'||r==='today')return{r};
   for(const c of CITIES){if(r===c.slug)return{r,city:c,tab:'map'};if(r===c.slug+'-guide')return{r,city:c,tab:'guide'};}
   return{r:'home'};
 }
@@ -75,12 +79,13 @@ function apply(route,from){
   // side bar state
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===route.r||!!(route.city&&a.dataset.city===route.city.id)));
   document.querySelectorAll('#nav .sub').forEach(s=>s.hidden=!(route.city&&s.dataset.sub===route.city.id));
-  if(route.r==='home'){landingOn();$('shell').hidden=true;document.title=UI.docTitle;return;}
+  if(route.r==='home'){TripDaily.hide();landingOn();$('shell').hidden=true;document.title=UI.docTitle;return;}
   landingOff();$('shell').hidden=false;
-  const target=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):before;
+  const target=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):dayPage(route.r)||before;
+  if(dayPage(route.r))TripDaily.show();else TripDaily.hide();
   pages.querySelectorAll('.page').forEach(p=>{if(p!==target){p.hidden=true;const m=maps[p.dataset.city];if(m)m.hide();}});
   target.hidden=false;
-  document.title=(route.city?route.city.name:UI.trip)+' · '+UI.docTitle;
+  document.title=(route.city?route.city.name:dayPage(route.r)?DTN:UI.trip)+' · '+UI.docTitle;
   if(route.city){
     const c=route.city,mapPane=target.querySelector('.pane-map'),guidePane=target.querySelector('.pane-guide');
     mapPane.hidden=route.tab!=='map';guidePane.hidden=route.tab!=='guide';target.querySelector('.key').hidden=route.tab!=='map';
@@ -108,7 +113,7 @@ function go(first){
   const run=()=>{apply(route);if(!samePage)window.scrollTo(0,0);};
   if(first||reduce()){run();if(first&&route.r==='home'){$('landing').classList.add('intro');}return;}
   if(document.startViewTransition){document.startViewTransition(run);}
-  else{run();const t=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):before;if(t&&route.r!=='home'){t.classList.remove('anim');void t.offsetWidth;t.classList.add('anim');}}
+  else{run();const t=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):dayPage(route.r)||before;if(t&&route.r!=='home'){t.classList.remove('anim');void t.offsetWidth;t.classList.add('anim');}}
   // first time out of the landing on a phone: show the side bar so it's clear where everything is
   if(prev&&prev.r==='home'&&route.r!=='home'&&narrow()&&!sessionStorageGet('drawerShown')){sessionStorageSet('drawerShown','1');setTimeout(()=>setDrawer(true),650);}
 }

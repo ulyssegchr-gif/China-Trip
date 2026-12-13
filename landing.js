@@ -190,6 +190,7 @@ function makeSky(cv,opt){
     ctx.restore();
   }
   function draw(ts){
+    if(!W||!H||!WW){const r=cv.getBoundingClientRect();if(r.width&&r.height)size();if(!W||!H||!WW){raf=requestAnimationFrame(draw);return;}}   // not laid out yet (hidden): wait
     if(!t0)t0=opt.still&&opt.still()?ts-20000:ts;const t=(ts-t0)/1000,v=view(t);OX=v.a;
     for(const f of[fr,fr2])if(f.width!==cv.width||f.height!==cv.height){f.width=cv.width;f.height=cv.height;}
     scene(fc,v.a,v.ka,t);
@@ -288,6 +289,7 @@ function makeBoard(root,slugs){
 }
 
 /* ---------- the landing: sky on top, board below, sized so both fit the screen ---------- */
+window.TripSky=makeSky;   // the same night skyline, for other pages (one city at a time)
 window.TripLanding=(function(){
   const $=id=>document.getElementById(id),reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const home=window.TRIP_LANG==='en'?'en':'fr',T=B[home];

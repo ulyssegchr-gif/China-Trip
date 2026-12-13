@@ -7,8 +7,8 @@
      reload (at once if just opened or in the background, else when the person comes back to it);
      an older page that does not answer is reloaded.
    Bump VERSION, and the app-version line in index.html, whenever the app or data changes. */
-const VERSION='china-trip-v24',PHOTOS='china-trip-photos';
-const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','landing.js','finale.js','numbers.js','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
+const VERSION='china-trip-v25',PHOTOS='china-trip-photos';
+const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','landing.js','finale.js','numbers.js','daily.js','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
   'region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js','sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];
 // big files that rarely change: served from the device; refreshed only when VERSION changes
