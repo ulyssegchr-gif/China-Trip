@@ -54,7 +54,7 @@ function makeSky(cv,opt){
     CL.forEach(cl=>{if(cl.id==='hk')return;for(let x=cl.a-4;x<cl.b+4;){const w=5+rnd()*9,m=Math.min(1,Math.max(0,(x-cl.a)/(cl.b-cl.a))),h=26+rnd()*80*(.35+.65*Math.sin(Math.PI*m));
       {const hg=c.createLinearGradient(0,GY-h*V,0,GY);hg.addColorStop(0,'#1a2252');hg.addColorStop(1,'#121a44');fill(c,[[x,0],[x+w,0],[x+w,h],[x,h]],hg);}for(let y=6;y<h-3;y+=6)if(rnd()<.18){c.fillStyle='rgba(255,215,160,.22)';c.fillRect((x+1+rnd()*(w-2))*S,GY-y*V,Math.max(.7,.8*S),Math.max(.7,.9*V));}
       x+=w+1+rnd()*3;}});
-    c.beginPath();c.moveTo(...P(20,0));for(let x=20;x<=234;x+=4)c.lineTo(...P(x,26+80*Math.exp(-(((x-112)/56)**2))));c.lineTo(...P(234,0));c.fillStyle='#0a1233';c.fill();   // Victoria Peak
+    c.beginPath();c.moveTo(...P(20,0));for(let x=20;x<=234;x+=2)c.lineTo(...P(x,(26+80*Math.exp(-(((x-112)/56)**2)))*Math.min(1,(x-20)/30,(234-x)/30)**.6));c.lineTo(...P(234,0));c.fillStyle='#0a1233';c.fill();   // Victoria Peak, sloping down to the water at both ends
     wins=[];
     const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);return`rgb(${Math.min(255,((n>>16)&255)*f)|0},${Math.min(255,((n>>8)&255)*f)|0},${Math.min(255,(n&255)*f)|0})`;};
     const row=(cl,hmin,hmax,col,gap,prob,front)=>{for(let x=cl.a;x<cl.b-6;){const w=8+rnd()*10,h=hmin+rnd()*(hmax-hmin);
@@ -107,7 +107,7 @@ function makeSky(cv,opt){
   function view(t){
     if(!SG)return{a:camera(t),ka:null,e:0};
     const cx=k=>(CL[k].a+CL[k].b)/2*S-W/2;
-    if(api.now){const k=CL.findIndex(c=>c.id===api.now);return{a:cx(k),ka:k,e:0};}
+    if(api.now){const k=CL.findIndex(c=>c.id===api.now);return{a:cx(k)-(opt.shift||0)*W,ka:k,e:0};}   // shift: the city moved right by that share of the width
     const P=8,F=1.2,i=Math.floor(t/P)%4,j=(i+1)%4,r=t%P,f=r<P-F?0:(r-(P-F))/F;
     return{a:cx(i),ka:i,b:cx(j),kb:j,e:f*f*(3-2*f)};}
   // the sky: gradient, twinkling stars, and the glow of the city on the low sky
@@ -121,8 +121,10 @@ function makeSky(cv,opt){
     const so=SG?0:OX*.3;
     bg(c,t,so);
     c.save();c.translate(-OX,0);
-    if(k!=null){c.beginPath();c.rect((CL[k].a-10)*S,0,(CL[k].b-CL[k].a+20)*S,H);c.clip();}
-    CL.forEach(cl=>{const x=(cl.a+cl.b)/2*S,gl=c.createRadialGradient(x,GY,0,x,GY,(cl.b-cl.a)*S*.75),on=api.now===cl.id;gl.addColorStop(0,`rgba(255,150,90,${on?.28:.13})`);gl.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=gl;c.fillRect(cl.a*S-90,0,(cl.b-cl.a)*S+180,GY);});
+    // the warm glow of each city on the low sky (one city at a time: only its own, drawn freely so it fades into the sky)
+    CL.forEach((cl,i)=>{if(k!=null&&i!==k)return;const x=(cl.a+cl.b)/2*S,gl=c.createRadialGradient(x,GY,0,x,GY,(cl.b-cl.a)*S*.75),on=api.now===cl.id;gl.addColorStop(0,`rgba(255,150,90,${on?.28:.13})`);gl.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=gl;c.fillRect(cl.a*S-90,0,(cl.b-cl.a)*S+180,GY);});
+    // one city at a time: its buildings only, the neighbours left out (the gap between two cities is empty sky, so nothing is cut)
+    if(k!=null){c.save();c.beginPath();c.rect((CL[k].a-10)*S,0,(CL[k].b-CL[k].a+20)*S,H);c.clip();}
     c.drawImage(base,0,0,WW,H);
     const lit=Math.min(1,t/2.5);
     for(let i=0;i<wins.length;i++){const w=wins[i];if(Math.random()<.0005)w.on=!w.on;if(!w.on||i/wins.length>lit)continue;
@@ -159,14 +161,10 @@ function makeSky(cv,opt){
     c.fillStyle='#ff3b30';BEA.forEach(([x,h],n)=>{const i=BEG[n];if(Math.sin(t*(1.7+.37*i)+i*2.1)>.45){c.beginPath();c.arc(...P(x,h),.95*Math.max(1,S),0,7);c.fill();glow(x,h,4*Math.max(1,S),'rgba(255,60,48,.35)');c.fillStyle='#ff3b30';}});
     c.globalAlpha=1;
     if(Math.sin(t*2)>.2){c.fillStyle='#ff3b30';for(const[x,h]of[[650.2,286.2],...beacons]){c.beginPath();c.arc(...P(x,h),1.7*Math.max(1,S),0,7);c.fill();}}
-    // a light mist over the feet of the towers
+    if(k!=null)c.restore();
+    // a light mist over the feet of the towers, across the whole width
     const mist=c.createLinearGradient(0,GY-46*V,0,GY);mist.addColorStop(0,'rgba(80,66,130,0)');mist.addColorStop(1,'rgba(80,66,130,.18)');c.fillStyle=mist;c.fillRect(OX-20,GY-46*V,W+40,46*V);
     c.restore();
-    if(k!=null){   // soften the city's sides: fade it out over its last few pixels, then put the sky back behind
-      c.setTransform(dpr,0,0,dpr,0,0);const L=(CL[k].a-10)*S-OX,R=(CL[k].b+10)*S-OX,e=Math.min(40,(R-L)*.14)/(R-L);
-      const m=c.createLinearGradient(L,0,R,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(e,'rgba(0,0,0,1)');m.addColorStop(1-e,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');
-      c.globalCompositeOperation='destination-in';c.fillStyle=m;c.fillRect(0,0,W,H);
-      c.globalCompositeOperation='destination-over';bg(c,t,0);c.globalCompositeOperation='source-over';}
   }
   function water(OX,k,al,t){
     ctx.save();ctx.setTransform(dpr,0,0,dpr,-OX*dpr,0);ctx.globalAlpha=al;
@@ -211,7 +209,8 @@ function makeSky(cv,opt){
   }
   const api={now:null,on:false,start(){cancelAnimationFrame(raf);api.on=true;t0=0;size();wins.forEach(w=>w.on=Math.random()<.6);raf=requestAnimationFrame(draw);},
     stop(){api.on=false;cancelAnimationFrame(raf);raf=0;},resize(){if(!api.on)return;size();if(!raf)raf=requestAnimationFrame(draw);}};
-  SH3D.addEventListener('load',()=>{if(api.on)size();});HK3D.addEventListener('load',()=>{if(api.on)size();});SZ3D.addEventListener('load',()=>{if(api.on)size();});GZ3D.addEventListener('load',()=>{if(api.on)size();});
+  // a skyline picture that arrives late: rebuild, and draw again (a still sky draws only once, and resizing clears it)
+  [SH3D,HK3D,SZ3D,GZ3D].forEach(im=>im.addEventListener('load',()=>{if(api.on){size();if(!raf)raf=requestAnimationFrame(draw);}}));
   return api;
 }
 /* ---------- the departures board, in the site's language ---------- */

@@ -27,12 +27,14 @@
     for(const[x,y]of[[10,2],[12,4],[12,7],[10,9]])star(x,y,1,Math.atan2(5-x,-(5-y)));
     return c;
   }
-  // how the flag sits on the screen: the stars always in view at the top left, the cloth always filling the screen
-  function layout(w,h){const s=w>=h*1.25?Math.max(w/30,h/20):w/13.2;return{s,Uw:(w*1.3)/s+2,Uh:(h*1.15)/s+1};}
+  // how the flag sits on the screen, the cloth always filling it: on a wide screen the stars at the top left as on the real flag;
+  // on a phone held upright, the group of stars in the middle across, just above half height
+  function layout(w,h){const wide=w>=h*1.25,s=wide?Math.max(w/30,h/20):w/15;
+    return{s,Uw:(w*1.3)/s+2,Uh:(h*1.15)/s+1,ox:wide?.6:7.5-w/s/2,oy:wide?.4:5.5-.36*h/s};}
 
   if(reduce){
     const cv=el.querySelector('canvas'),w=innerWidth,h=innerHeight,L=layout(w,h),d=Math.min(2,devicePixelRatio||1);
-    cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.drawImage(flagPicture(L.Uw,L.Uh,L.s*d),-.6*L.s*d,-.4*L.s*d);
+    cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.fillStyle='#dc1a20';g.fillRect(0,0,cv.width,cv.height);g.drawImage(flagPicture(L.Uw,L.Uh,L.s*d),-L.ox*L.s*d,-L.oy*L.s*d);
     setTimeout(()=>{reveal();el.classList.add('fade');setTimeout(finish,500);},1400);return;
   }
 
@@ -42,7 +44,7 @@
 
   const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FS=`precision highp float;
-uniform sampler2D tex;uniform vec2 res;uniform float s;uniform vec2 U;uniform float t;uniform float pt;uniform float dpr;
+uniform sampler2D tex;uniform vec2 res;uniform float s;uniform vec2 U;uniform vec2 O;uniform float t;uniform float pt;uniform float dpr;
 const float PI=3.14159265;
 // a fold with a rounded crest, a little fuller than a plain wave, like heavy satin
 float crease(float x,float k){float c=sin(x);return -sqrt(c*c+k);}
@@ -79,7 +81,7 @@ void main(){
   // the cloth ends a little past the right edge of the screen, with a soft ragged edge
   float edge=res.x*1.12+sin(w.y*.011+t*2.6)*res.x*.012+sin(w.y*.031-t*4.1)*res.x*.005;
   float inside=1.-smoothstep(edge-1.5*dpr,edge+1.5*dpr,w.x);
-  vec2 uv=(w/s+vec2(.6,.4))/U;
+  vec2 uv=(w/s+O)/U;
   float y=smoothstep(.2,.6,texture2D(tex,clamp(uv,0.,1.)).g);       // 0 on the red, 1 on the stars
   // light from the top left; the viewer straight in front
   vec3 nrm=normalize(vec3(-g,1.));
@@ -122,7 +124,7 @@ void main(){
     cv.width=Math.round(w*d);cv.height=Math.round(h*d);gl.viewport(0,0,cv.width,cv.height);L=layout(w,h);
     const mx=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048),px=Math.min(mx/L.Uw,mx/L.Uh,L.s*d*1.1);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,flagPicture(L.Uw,L.Uh,px));
-    gl.uniform2f(uRes,cv.width,cv.height);gl.uniform1f(uS,L.s*d);gl.uniform2f(uU,L.Uw,L.Uh);gl.uniform1f(uD,d);
+    gl.uniform2f(uRes,cv.width,cv.height);gl.uniform1f(uS,L.s*d);gl.uniform2f(uU,L.Uw,L.Uh);gl.uniform2f(u('O'),L.ox,L.oy);gl.uniform1f(uD,d);
   }
   size();addEventListener('resize',()=>{if(!finished)size();});
   gl.clearColor(0,0,0,0);
@@ -143,7 +145,7 @@ void main(){
   function fallback(){
     const c2=document.createElement('canvas');cv.replaceWith(c2);el.classList.add('flat');
     const w=innerWidth,h=innerHeight,L=layout(w,h),dd=Math.min(2,devicePixelRatio||1);c2.width=w*dd;c2.height=h*dd;
-    c2.getContext('2d').drawImage(flagPicture(L.Uw,L.Uh,L.s*dd),-.6*L.s*dd,-.4*L.s*dd);
+    {const g2=c2.getContext('2d');g2.fillStyle='#dc1a20';g2.fillRect(0,0,c2.width,c2.height);g2.drawImage(flagPicture(L.Uw,L.Uh,L.s*dd),-L.ox*L.s*dd,-L.oy*L.s*dd);}
     let last=0;(function tick(ts){if(finished)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;clock+=dt;
       if(clock>=pullAt){reveal();el.classList.add('slide');setTimeout(finish,1000);return;}requestAnimationFrame(tick);})(0);
   }

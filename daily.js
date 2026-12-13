@@ -6,7 +6,7 @@
 (function(){
 const EN=window.TRIP_LANG==='en',LOC=EN?'en-US':'fr-FR',esc=window.TRIP_ESC;
 const DAY0=Date.UTC(2027,4,11,16),DAYMS=864e5,N=22;   // 12 May 00:00 in China, in UTC
-const VIDEO='https://www.youtube.com/watch?v=gYO1uk7vIcc&list=PLZy3KUBjLF8Y';
+const VIDEO='https://www.youtube.com/watch?v=gYO1uk7vIcc';
 const STOPS=[[0,'air'],[1,'hk'],[7,'sz'],[10,'gz'],[13,'sh'],[21,'air']];
 const cityOf=i=>{let c='air';for(const[s,k]of STOPS)if(i>=s)c=k;return c;};
 const NAME={air:EN?'In the air':'En vol',hk:'Hong Kong',sz:'Shenzhen',gz:EN?'Guangzhou':'Canton',sh:'Shanghai'};
@@ -37,7 +37,7 @@ const NEXT=[{k:1,id:'hk',from:'JFK',fromN:'New York',to:'HKG',by:'air',arr:13,n:
 const nextStop=k=>NEXT.find(s=>s.k>k)||null;
 // one sneak-peek video per city, shown while that city is the next stop:
 // Hong Kong until arrival on 13 May, then Shenzhen while in Hong Kong, Guangzhou while in Shenzhen, Shanghai while in Guangzhou
-const VIDEOS={hk:VIDEO,sz:'https://www.youtube.com/watch?v=o-eYesXYEag&list=PLZy3KUBjLF8Y&index=2',gz:'https://www.youtube.com/watch?v=umS9Ql5brIA',sh:'https://www.youtube.com/watch?v=wJrGB8RbLV8&list=PLZy3KUBjLF8Y&index=4'};
+const VIDEOS={hk:VIDEO,sz:'https://www.youtube.com/watch?v=o-eYesXYEag',gz:'https://www.youtube.com/watch?v=umS9Ql5brIA',sh:'https://www.youtube.com/watch?v=wJrGB8RbLV8'};
 const NAMES={hk:'Hong Kong',sz:'Shenzhen',gz:EN?'Guangzhou':'Canton',sh:'Shanghai',ny:'New York'};
 const PLANE='<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" fill="currentColor" transform="rotate(90 12 12)"/>';
 const TRAIN='<path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm-1 4v4h12V7zm2 7.5a1.2 1.2 0 1 0 0 .01zm8 0a1.2 1.2 0 1 0 0 .01zM7 18l-2 3h2.4l1.6-2.4h6l1.6 2.4H19l-2-3z" fill="currentColor"/>';
@@ -158,5 +158,9 @@ function show(){sel=null;render();
   clearInterval(ticker);ticker=setInterval(()=>{if(now()<0){if(sel==null)renderCard(true);dial();}},30e3);}
 function hide(){if(sky)sky.stop();clearInterval(ticker);}
 addEventListener('resize',()=>{if(P.hidden)return;dial();renderCard(true);if(sky)sky.resize();});
-window.TripDaily={page:P,show,hide};
+// the next stop, for the phone version's mini-player
+function next(){const k=now(),n=nextStop(k);if(!n)return null;
+  const inN=k<0?Math.round((Date.UTC(2027,4,13)-Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/DAYMS):(n.arr-12)-k;
+  return{id:n.id,name:NAMES[n.id],code:n.to,from:n.from,by:n.by,when:T.inDays(inN),label:T.next,video:VIDEOS[n.id]||null,look:VIDEOS[n.id]?T.look(NAMES[n.id],n.id==='hk'):''};}
+window.TripDaily={page:P,show,hide,next};
 })();

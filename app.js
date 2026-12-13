@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id),esc=window.TRIP_ESC,PIN=window.TRIP_PIN;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow=()=>matchMedia('(max-width:900px)').matches;
+const phone=()=>matchMedia('(max-width:760px)').matches;   // the phone version: a dock at the bottom instead of the side bar
 const CITIES=TRIP.cities,UI=window.TRIP_UI;
 let toastTimer=0;
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4200);}
@@ -12,7 +13,7 @@ function setLang(l){if(l===window.TRIP_LANG)return;try{localStorage.setItem('tri
 function langSwitch(id){const g=$(id);if(!g)return;g.setAttribute('aria-label',UI.langLabel);
   g.innerHTML=['fr','en'].map(l=>`<button type="button" lang="${l}" data-l="${l}" aria-pressed="${l===window.TRIP_LANG}">${l.toUpperCase()}</button>`).join('');
   g.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setLang(b.dataset.l);});}
-langSwitch('lang');langSwitch('lang2');
+langSwitch('lang');langSwitch('lang2');window.TRIP_LANGSWITCH=langSwitch;
 
 /* ---------- landing ---------- */
 document.querySelector('.land-dates').textContent=UI.landDates;
@@ -48,8 +49,10 @@ function el(html){const d=document.createElement('div');d.innerHTML=html.trim();
 const before=el(`<section class="page" data-page="the-trip" hidden><header class="phead"><div><h1>${esc(UI.trip)}</h1><p class="sub">${esc(UI.tripSub)}</p></div></header>
   <div class="guide"><article>${TRIP.tripPage}</article>
   <aside class="facts"><h3>${esc(UI.glance)}</h3><dl><dt>${esc(UI.traveller)}</dt><dd>Ulysse</dd><dt>${esc(UI.datesL)}</dt><dd>${esc(UI.datesV)}</dd>${CITIES.map(c=>`<dt>${esc(c.name)} · ${c.nights} ${esc(UI.nights)}</dt><dd>${esc(c.dates)} · ${esc(c.hotel)}</dd>`).join('')}<dt>${esc(UI.total)}</dt><dd>${esc(UI.t(UI.totalV,{n:CITIES.reduce((a,c)=>a+c.nights,0)}))}</dd></dl></aside></div></section>`);
+if(window.TripSpeak)TripSpeak.decorate(before);
 pages.appendChild(before);pages.appendChild(TripDaily.page);
-const dayPage=r=>r==='today'?TripDaily.page:null;
+const PH=TripPhone.build(CITIES,UI);pages.appendChild(PH.guides);pages.appendChild(PH.follow);
+const dayPage=r=>r==='today'?TripDaily.page:r==='guides'?PH.guides:r==='follow'?PH.follow:null;
 CITIES.forEach(c=>{
   const s=el(`<section class="page" data-page="${c.slug}" data-city="${c.id}" hidden>
     <header class="phead"><div><h1>${esc(c.name)}<span class="zh">${c.zh}</span></h1><p class="sub">${esc(c.sub)}</p><p class="live" data-live="${c.id}"></p></div>
@@ -58,7 +61,7 @@ CITIES.forEach(c=>{
     <div class="pane-guide guide" hidden><article>${c.guide}</article><aside class="facts"><h3>${esc(UI.glance)}</h3><dl>${c.facts.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></aside></div>
   </section>`);
   pages.appendChild(s);
-  s.querySelector('.pane-guide').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;pendingFocus={city:c.id,i:+b.dataset.go};location.hash='#'+c.slug;});
+  s.querySelector('.pane-guide').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b||phone())return;pendingFocus={city:c.id,i:+b.dataset.go};location.hash='#'+c.slug;});
 });
 let pendingFocus=null,current=null,flight=null;
 function fillPhotos(root){if(window.TripPhotos)root.querySelectorAll('.ph[data-ph]').forEach(b=>{const[c,i]=b.dataset.ph.split(':');const p=CITIES.find(x=>x.id===c).places[+i];TripPhotos.fill(b,p.w);});}
@@ -71,21 +74,22 @@ function moveTabs(sec,tab){
 function parse(hash){
   const r=(hash||'').replace(/^#/,'')||'home';
   if(r==='before-you-go')return{r:'the-trip'};
-  if(r==='home'||r==='the-trip'||r==='today')return{r};
-  for(const c of CITIES){if(r===c.slug)return{r,city:c,tab:'map'};if(r===c.slug+'-guide')return{r,city:c,tab:'guide'};}
+  if(r==='home'||r==='the-trip'||r==='today'||r==='guides'||r==='follow')return{r};
+  for(const c of CITIES){if(r===c.slug)return phone()?{r:c.slug+'-guide',city:c,tab:'guide'}:{r,city:c,tab:'map'};/* no maps on a phone */if(r===c.slug+'-guide')return{r,city:c,tab:'guide'};}
   return{r:'home'};
 }
 function apply(route,from){
   // side bar state
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===route.r||!!(route.city&&a.dataset.city===route.city.id)));
   document.querySelectorAll('#nav .sub').forEach(s=>s.hidden=!(route.city&&s.dataset.sub===route.city.id));
-  if(route.r==='home'){TripDaily.hide();landingOn();$('shell').hidden=true;document.title=UI.docTitle;return;}
+  if(route.r==='home'){TripDaily.hide();TripPhone.route(route);landingOn();$('shell').hidden=true;document.title=UI.docTitle;return;}
   landingOff();$('shell').hidden=false;
   const target=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):dayPage(route.r)||before;
-  if(dayPage(route.r))TripDaily.show();else TripDaily.hide();
+  if(route.r==='today')TripDaily.show();else TripDaily.hide();
+  TripPhone.route(route);
   pages.querySelectorAll('.page').forEach(p=>{if(p!==target){p.hidden=true;const m=maps[p.dataset.city];if(m)m.hide();}});
   target.hidden=false;
-  document.title=(route.city?route.city.name:dayPage(route.r)?DTN:UI.trip)+' · '+UI.docTitle;
+  document.title=(route.city?route.city.name:route.r==='today'?DTN:route.r==='guides'||route.r==='follow'?TripPhone.title(route.r):UI.trip)+' · '+UI.docTitle;
   if(route.city){
     const c=route.city,mapPane=target.querySelector('.pane-map'),guidePane=target.querySelector('.pane-guide');
     mapPane.hidden=route.tab!=='map';guidePane.hidden=route.tab!=='guide';target.querySelector('.key').hidden=route.tab!=='map';
@@ -115,11 +119,11 @@ function go(first){
   if(document.startViewTransition){document.startViewTransition(run);}
   else{run();const t=route.city?pages.querySelector(`[data-page="${route.city.slug}"]`):dayPage(route.r)||before;if(t&&route.r!=='home'){t.classList.remove('anim');void t.offsetWidth;t.classList.add('anim');}}
   // first time out of the landing on a phone: show the side bar so it's clear where everything is
-  if(prev&&prev.r==='home'&&route.r!=='home'&&narrow()&&!sessionStorageGet('drawerShown')){sessionStorageSet('drawerShown','1');setTimeout(()=>setDrawer(true),650);}
+  if(prev&&prev.r==='home'&&route.r!=='home'&&narrow()&&!phone()&&!sessionStorageGet('drawerShown')){sessionStorageSet('drawerShown','1');setTimeout(()=>setDrawer(true),650);}
 }
 function sessionStorageGet(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
 function sessionStorageSet(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
-$('enter').onclick=()=>{location.hash='#'+CITIES[0].slug;};
+$('enter').onclick=()=>{location.hash=phone()?'#today':'#'+CITIES[0].slug;};
 window.addEventListener('hashchange',()=>go(false));
 go(true);
 if(window.TripPhotos)setTimeout(()=>TripPhotos.prefetch(CITIES),4000);
@@ -182,7 +186,7 @@ showLive();loadWeather();setInterval(()=>{showLive();loadWeather();},30e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){showLive();loadWeather();showStatus();}});
 
 /* ---------- offline install ---------- */
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+if('serviceWorker' in navigator&&!window.TRIP_MOCK&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
   // a new version of the site has taken over: if this page is already that version, nothing to do; otherwise reload
   // at once when the page was only just opened or is in the background, else offer the button and reload by itself
   // the next time the person comes back to the page (nobody loses what they are reading)
