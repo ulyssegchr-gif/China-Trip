@@ -1,8 +1,8 @@
 /* Closing screen, shown in place of the landing once the trip is over (after 2 June 2027, China time),
    and never before: no preview switch. The phone's clock decides at once, then the web server's clock
-   (the Date header) confirms, so changing the date on a phone does not open it early while online. Fireworks of every colour over three flags on silver poles that rise
-   from a compass rose: France on the left, China in the centre (flying towards France), the United States
-   on the right. The flags are cloth: simulated in 3D (gravity, a gusting breeze) and lit with WebGL,
+   (the Date header) confirms, so changing the date on a phone does not open it early while online. Fireworks of every colour over five flags on silver poles that rise
+   from a compass rose, from left to right: Macau, Hong Kong, China in the centre (flying to the left), France
+   and the United States. On a phone: no fireworks and no poles, the five flags one above the other across the screen. The flags are cloth: simulated in 3D (gravity, a gusting breeze) and lit with WebGL,
    with the fireworks' light on them. Starts as the opening Chinese flag is pulled off the screen. */
 (function(){
   const END=Date.UTC(2027,5,2,16); // midnight at the end of 2 June 2027 in China (UTC+8)
@@ -19,11 +19,11 @@
   const TX={fr:{
     sep:'\u00a0:',done:'TERMINÉ',doneSay:'terminé',insta:'Découvrez les photos sur mon Instagram !',
     data:'Voir le voyage en chiffres',explore:'Revoir le voyage',soon:'Bientôt disponible',
-    flags:'Drapeaux de la France, de la Chine et des États-Unis sur une rose des vents, sous un feu d’artifice'
+    flags:'Drapeaux de Macao, de Hong Kong, de la Chine, de la France et des États-Unis sur une rose des vents, sous un feu d’artifice'
   },en:{
     sep:':',done:'COMPLETE',doneSay:'complete',insta:'Check out the pictures on my Instagram!',
     data:'See the trip in numbers',explore:'Explore the trip again',soon:'Coming soon',
-    flags:'Flags of France, China and the United States on a compass rose, under fireworks'
+    flags:'Flags of Macau, Hong Kong, China, France and the United States on a compass rose, under fireworks'
   }};
   const q=s=>root.querySelector(s),lg=q('.lang'),startLang=window.TRIP_LANG==='en'?'en':'fr';let cur=startLang,T=TX[cur];
   function applyLang(l){cur=l;T=TX[l];root.lang=l;
@@ -78,30 +78,72 @@
   /* ---------- flag pictures, at their official proportions ---------- */
   function pic(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
   function star(g,cx,cy,R,rot){g.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,r=i%2?R*.382:R;g.lineTo(cx+Math.sin(a)*r,cy-Math.cos(a)*r);}g.closePath();g.fill();}
-  const ASPECT={fr:1.5,cn:1.5,us:1.9};
-  function flagPic(k,h){
-    const w=Math.round(h*ASPECT[k]);
-    if(k==='fr')return pic(w,h,(g,w,h)=>{g.fillStyle='#002654';g.fillRect(0,0,w/3+1,h);g.fillStyle='#fff';g.fillRect(w/3,0,w/3+1,h);g.fillStyle='#ce1126';g.fillRect(2*w/3,0,w/3,h);});
-    if(k==='cn')return pic(w,h,(g,w,h)=>{const u=w/30;g.fillStyle='#de2910';g.fillRect(0,0,w,h);g.fillStyle='#ffde00';
+  const ASPECT={fr:1.5,cn:1.5,us:1.9,hk:1.5,mo:1.5};
+    /* Hong Kong's bauhinia and Macau's lotus, drawn on a 60 x 40 grid (the same drawings as the site's small flags).
+     edge: only their outlines, as the stitched edge of the white cloth sewn onto the flag */
+  const HK_PETAL='M0 0C-5.2-4-6.4-11-1.2-14.6C2-11.4 3-5.2 0 0z',HK_LINE='M-.4-1.4Q-1.9-5.6-2-9.2',
+    HK_STAR=[-1.90,-11.95,-1.60,-11.02,-0.62,-11.02,-1.41,-10.44,-1.11,-9.51,-1.90,-10.08,-2.69,-9.51,-2.39,-10.44,-3.18,-11.02,-2.20,-11.02],
+    MO_STARS=[[20.00,6.50,20.70,8.64,22.95,8.64,21.13,9.97,21.82,12.11,20.00,10.78,18.18,12.11,18.87,9.97,17.05,8.64,19.30,8.64],
+      [12.57,11.41,13.27,12.09,14.14,11.63,13.71,12.51,14.41,13.19,13.44,13.06,13.01,13.94,12.84,12.97,11.87,12.83,12.74,12.37],
+      [15.57,9.09,16.09,9.92,17.04,9.68,16.41,10.44,16.93,11.27,16.02,10.90,15.39,11.65,15.46,10.67,14.55,10.31,15.50,10.07],
+      [24.43,9.09,24.50,10.07,25.45,10.31,24.54,10.67,24.61,11.65,23.98,10.90,23.07,11.27,23.59,10.44,22.96,9.68,23.91,9.92],
+      [27.43,11.41,27.26,12.37,28.13,12.83,27.16,12.97,26.99,13.94,26.56,13.06,25.59,13.19,26.29,12.51,25.86,11.63,26.73,12.09]],
+    MO_LOTUS=['M20 14.6C22.7 17.6 22.7 21.6 20 24.2 17.3 21.6 17.3 17.6 20 14.6z','M19.2 24.2C15.7 23.7 13.5 21.1 13.1 17.6 16.2 18.4 18.4 20.7 19.2 24.2z','M20.8 24.2C24.3 23.7 26.5 21.1 26.9 17.6 23.8 18.4 21.6 20.7 20.8 24.2z'],
+    MO_LINES=['M11.5 26.6Q20 23.4 28.5 26.6','M14.5 25.4v1.8M20 24.8v2M25.5 25.4v1.8','M12.5 28.6h15M14 30.6h12M16 32.6h8'];
+  const poly=a=>{const p=new Path2D();for(let i=0;i<a.length;i+=2)i?p.lineTo(a[i],a[i+1]):p.moveTo(a[i],a[i+1]);p.closePath();return p;};
+  function emblem(g,k,w,h,edge,lw){
+    g.save();g.translate((w-h*1.5)/2,0);g.scale(h/40,h/40);g.lineCap='round';g.lineJoin='round';
+    if(k==='hk'){g.translate(30,20.6);g.scale(.86,.86);
+      for(let i=0;i<5;i++){g.save();g.rotate(i*Math.PI*2/5);const P=new Path2D(HK_PETAL);
+        if(edge){g.strokeStyle=edge;g.lineWidth=lw;g.stroke(P);}
+        else{g.fillStyle='#fff';g.fill(P);g.strokeStyle='#de2910';g.lineWidth=.75;g.stroke(new Path2D(HK_LINE));g.fillStyle='#de2910';g.fill(poly(HK_STAR));}
+        g.restore();}}
+    if(k==='mo'){g.translate(10,.4);
+      for(const s of MO_STARS){if(edge){g.strokeStyle=edge;g.lineWidth=lw*.7;g.stroke(poly(s));}else{g.fillStyle='#ffde00';g.fill(poly(s));}}
+      for(const d of MO_LOTUS){const P=new Path2D(d);if(edge){g.strokeStyle=edge;g.lineWidth=lw;g.stroke(P);}else{g.fillStyle='#fff';g.fill(P);}}
+      if(!edge){g.strokeStyle='#fff';g.lineWidth=1.1;for(const d of MO_LINES)g.stroke(new Path2D(d));}}
+    g.restore();}
+  function flagPic(k,h,asp){
+    const w=Math.round(h*(asp||ASPECT[k]));
+    if(k==='fr')return pic(w,h,(g,w,h)=>{const b=w/3;g.fillStyle='#002654';g.fillRect(0,0,b+1,h);g.fillStyle='#fff';g.fillRect(b,0,b+1,h);g.fillStyle='#ce1126';g.fillRect(2*b,0,w-2*b,h);});
+    if(k==='cn')return pic(w,h,(g,w,h)=>{const u=h/20;g.fillStyle='#de2910';g.fillRect(0,0,w,h);g.fillStyle='#ffde00';
       star(g,5*u,5*u,3*u,0);for(const[x,y]of[[10,2],[12,4],[12,7],[10,9]])star(g,x*u,y*u,u,Math.atan2(5-x,-(5-y)));});
+    if(k==='hk'||k==='mo')return pic(w,h,(g,w,h)=>{g.fillStyle=k==='hk'?'#de2910':'#00785e';g.fillRect(0,0,w,h);emblem(g,k,w,h);});
     return pic(w,h,(g,w,h)=>{const s=h/13;for(let i=0;i<13;i++){g.fillStyle=i%2?'#fff':'#b22234';g.fillRect(0,Math.floor(i*s),w,Math.ceil(s)+1);}
-      const cw=w*.76/1.9,ch=7*s;g.fillStyle='#3c3b6e';g.fillRect(0,0,cw,ch);g.fillStyle='#fff';
+      const cw=h*.76,ch=7*s;g.fillStyle='#3c3b6e';g.fillRect(0,0,cw,ch);g.fillStyle='#fff';
       for(let r=0;r<9;r++){const n=r%2?5:6;for(let k=0;k<n;k++)star(g,cw*((r%2?2:1)+2*k)/12,ch*(r+1)/10,h*.0308,0);}});
   }
 
-  /* ---------- layout: three poles fanned out from a compass rose ---------- */
-  let M=null;
+  /* ---------- layout: five poles fanned out from a compass rose ---------- */
+  // left to right: Macau, Hong Kong, China in the centre (tallest, flying to the left), France, the United States;
+  // the further out, the lower the pole, so each flag flies clear of the one beside it
+  let M=null;const PHONE=!!window.TRIP_PHONE;
   function layout(){
     const r=glc.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);
     FW=Math.max(1,Math.round(r.width*dpr));FH=Math.max(1,Math.round(r.height*dpr));
     for(const c of[glc,ov]){c.width=FW;c.height=FH;}
-    const tall=FH>FW*1.1,deg=Math.PI/180,A=(tall?19:29)*deg,R=tall?.36:.31;
-    const hw=Math.sin(A)*.9+R*1.9*.8+.03;                      // half-width of the group, in pole lengths
+    if(PHONE){
+      // the phone: no poles; five flags one above the other, each a band across the whole screen that never moves
+      // at its edges: it waves only in its light and shadow, like the opening flag, in a wind from the left.
+      // Drawn wider than usual, the flags keep their emblems to scale.
+      const n=5,gap=0,bh=FH/n;   // the five flags touch
+      const poles=['mo','hk','cn','fr','us'].map((k,i)=>({k,y:gap+(bh+gap)*i,h:bh}));
+      M={base:{x:FW/2,y:FH},L:bh*4,fh:bh,rose:0,pw:2,poles,mode:'bands',gap,bh,asp:FW/bh};
+      return;
+    }
+    // where each pole's top stands, in pole lengths from the compass rose (x to the right, y up): each flag flies
+    // clear of its neighbours, in steps going down and out; on a tall screen the steps are closer together
+    const tall=FH>FW*1.1,R=tall?.17:.21,
+      X1=tall?.07:.29,Y1=tall?.72:.78,X2=tall?.13:.57,Y2=tall?.43:.44;
+    // drawn from the outside in, so the centre flag is in front
+    const spec=[{k:'mo',x:-X2,y:Y2,side:-1,ph:2.6},{k:'us',x:X2,y:Y2,side:1,ph:3.4},
+      {k:'hk',x:-X1,y:Y1,side:-1,ph:1.1},{k:'fr',x:X1,y:Y1,side:1,ph:1.7},{k:'cn',x:0,y:1,side:-1,ph:0}];
+    const hw=Math.max(...spec.map(p=>Math.abs(p.x+p.side*ASPECT[p.k]*R*.7)))+.03;   // half-width of the group, in pole lengths (a flying flag droops, so it is narrower than flat)
     const L=Math.min(FH*.74,FW*.49/hw),fh=L*R,rose=L*.18,base={x:FW/2,y:FH-rose*1.02};
     const pw=Math.max(3,L*.017);
-    const poles=[{k:'fr',a:-A,side:-1,len:L*.9,ph:1.7},{k:'us',a:A,side:1,len:L*.9,ph:3.4},{k:'cn',a:0,side:-1,len:L,ph:0}];
+    const poles=spec.map(p=>({k:p.k,side:p.side,ph:p.ph,a:Math.atan2(p.x,p.y),len:L*Math.hypot(p.x,p.y)}));
     for(const p of poles){p.dx=Math.sin(p.a);p.dy=-Math.cos(p.a);p.top={x:base.x+p.dx*p.len,y:base.y+p.dy*p.len};}
-    M={base,L,fh,rose,pw,poles};
+    M={base,L,fh,rose,pw,poles,mode:null};
   }
 
   /* ---------- cloth: a grid of points joined by springs, pinned along the pole ---------- */
@@ -154,7 +196,7 @@
   function norm2(x,y){const l=Math.hypot(x,y);return[x/l,y/l];}
   function dist(P,a,b){return Math.hypot(P[b*3]-P[a*3],P[b*3+1]-P[a*3+1],P[b*3+2]-P[a*3+2]);}
   // where row j of the hoist sits on the pole, in cloth units
-  function anchor(c,j){const p=c.p,S=c.S,off=M.pw*2.2/S;return[p.top.x/S-p.dx*(off+j*c.ry),p.top.y/S-p.dy*(off+j*c.ry)];}
+  function anchor(c,j){const p=c.p,S=c.S,off=M.pw*.8/S;return[p.top.x/S-p.dx*(off+j*c.ry),p.top.y/S-p.dy*(off+j*c.ry)];}
   function normals(c){
     const{P,N,NX,NY}=c;
     for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=j*NX+i,l=j*NX+Math.max(0,i-1),r=j*NX+Math.min(NX-1,i+1),u=Math.max(0,j-1)*NX+i,d=Math.min(NY-1,j+1)*NX+i;
@@ -186,7 +228,7 @@
         if(wb){P[ob]-=dx*f;P[ob+1]-=dy*f;P[ob+2]-=dz*f;}}}
   }
   let cloths=[];
-  function initCloths(warm){cloths=M.poles.map(makeCloth);for(let s=0;s<warm;s++){simT+=DT;for(const c of cloths)step(c,simT);}}
+  function initCloths(warm){cloths=M.mode?[]:M.poles.map(makeCloth);for(let s=0;s<warm;s++){simT+=DT;for(const c of cloths)step(c,simT);}}
 
   /* ---------- WebGL: lit cloth, polished silver ---------- */
   const gl=glc.getContext('webgl',{alpha:true,premultipliedAlpha:false,antialias:true,depth:true});
@@ -197,6 +239,61 @@
     const loc={prog:p};const na=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES),nu=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
     for(let i=0;i<na;i++){const a=gl.getActiveAttrib(p,i).name;loc[a]=gl.getAttribLocation(p,a);}
     for(let i=0;i<nu;i++){const u=gl.getActiveUniform(p,i).name;loc[u]=gl.getUniformLocation(p,u);}return loc;}
+  // the phone: the five flags as satin bands, waving in their light like the opening flag (folds, sheen, twill)
+  let BP=null,bandTex=null,bandKey='';
+  function bandInit(){
+    BP=prog(`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`,
+`precision highp float;
+uniform sampler2D tex;uniform vec2 res;uniform float t;uniform float dpr;uniform float gap;uniform float bh;uniform float th;
+const float PI=3.14159265;const float N=5.;
+float crease(float x,float k){float c=sin(x);return -sqrt(c*c+k);}
+// height of the cloth in one band: folds running slightly on the diagonal, carried from left to right by the wind,
+// calm at the left edge, where the flag is held, and fuller towards the right
+float H(vec2 q,float ph){
+  vec2 n=q/bh;float u=n.x,v=n.y;
+  float w=u*1.25-v*.55+.12*sin(v*2.3+t*.6+ph);
+  float e=.55+.45*smoothstep(-.4,.9,sin(u*.9-t*.5+ph*2.));
+  float e2=.45+.55*smoothstep(-.3,.9,sin(u*1.7+v*1.3-t*.7+ph*3.+2.));
+  float h=.7*crease(w*1.85-t*1.9+ph,.4)*e+.26*crease(w*3.5-v*.7-t*2.7+ph*1.7+1.7,.32)*e2+.07*crease(w*6.+v*1.1-t*3.4+ph*2.3+4.1,.28);
+  h+=.5*sin(u*.8-t*1.15+ph)*(.6+.4*v)+.25*sin(v*3.1+u*.5-t*.9+ph);    // the broad billow of the whole cloth
+  return h*(.35+.65*smoothstep(0.,1.6,u));
+}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
+  float y0=p.y-gap,idx=floor(y0/(bh+gap)),ly=y0-idx*(bh+gap);
+  if(idx<0.||idx>N-1.||ly<0.||ly>bh)discard;
+  float ph=idx*1.93;vec2 q=vec2(p.x,ly);
+  float e=1.5*dpr,R=bh*.24,h=H(q,ph);
+  vec2 g=vec2(H(q+vec2(e,0.),ph)-h,H(q+vec2(0.,e),ph)-h)/e*R;
+  vec2 w=q+vec2((h+.8)*R*.3,(h+.8)*R*.45);                         // the folds bend the picture a little (around the flag's own centre)
+  vec2 uv=clamp(w/vec2(res.x,bh),0.,1.);
+  vec3 base=texture2D(tex,vec2(uv.x,clamp((idx+uv.y)/N,idx/N+th,(idx+1.)/N-th))).rgb;   // never a line of the next flag
+  vec3 nrm=normalize(vec3(-g,1.)),Ld=normalize(vec3(-.5,-.62,.6)),Hv=normalize(Ld+vec3(0.,0.,1.));
+  float dif=dot(nrm,Ld)-Ld.z,nh=max(dot(nrm,Hv),0.);
+  float tw=sin((p.x-p.y*.9)*(2.*PI/(3.2*dpr)))*.5+.5;               // twill: fine diagonal threads
+  float sheen=pow(nh,6.)*.3+pow(nh,24.)*(.75+.15*tw)+pow(nh,90.)*.5;   // a broad satin glow, a bright line on each crest, a glint
+  float lv=clamp(.54+dif*2.3+.06*h,0.,1.);
+  vec3 c=base*(lv<.5?mix(.3,.95,smoothstep(0.,.5,lv)):mix(.95,1.3,smoothstep(.5,1.,lv)));   // deep in the folds, bright on the crests
+  c=mix(c,min(base*.55+.5,1.),clamp(sheen*.7,0.,.8));
+  c*=.985+.03*tw;
+  gl_FragColor=vec4(c,1.);
+}`);
+    BP.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,BP.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  }
+  function drawBands(){
+    if(!BP)bandInit();
+    const W=Math.min(2048,Math.round(FW)),hb=Math.max(8,Math.round(W/M.asp)),key=W+'x'+hb;
+    if(key!==bandKey){bandKey=key;
+      const atlas=pic(W,hb*5,(g)=>M.poles.forEach((p,i)=>g.drawImage(flagPic(p.k,hb,M.asp),0,i*hb,W,hb)));
+      if(!bandTex)bandTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,bandTex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
+      for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);}
+    gl.useProgram(BP.prog);gl.disable(gl.DEPTH_TEST);
+    gl.bindBuffer(gl.ARRAY_BUFFER,BP.buf);gl.enableVertexAttribArray(BP.p);gl.vertexAttribPointer(BP.p,2,gl.FLOAT,false,0,0);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bandTex);gl.uniform1i(BP.tex,0);
+    gl.uniform2f(BP.res,FW,FH);gl.uniform1f(BP.t,simT);gl.uniform1f(BP.dpr,dpr);gl.uniform1f(BP.gap,M.gap);gl.uniform1f(BP.bh,M.bh);gl.uniform1f(BP.th,1/(hb*5));
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
   function glInit(){
     // the flags: daylight-photo fabric under a floodlight. Lighting in linear light, then a film-like tone curve.
     // Shadows in the folds come from how the cloth curves (vao), the fabric has a soft sheen and lets light through.
@@ -265,10 +362,12 @@ void main(){
       const line=(x0,y0,x1,y1,col,lw,dash)=>{g.save();g.strokeStyle=col;g.lineWidth=lw;if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.restore();};
       const st=[u*.9,u*.55];
       if(k==='fr')for(const x of[w/3,2*w/3]){line(x,0,x,h,'rgba(0,0,0,.22)',u*.45);line(x+u*.9,0,x+u*.9,h,'rgba(0,0,0,.18)',u*.22,st);line(x-u*.9,0,x-u*.9,h,'rgba(0,0,0,.18)',u*.22,st);}
-      if(k==='us'){const s=h/13;for(let i=1;i<13;i++){const y=i*s,x0=i<7?w*.76/1.9:0;line(x0,y,w,y,'rgba(0,0,0,.16)',u*.3);}
-        line(w*.76/1.9,0,w*.76/1.9,7*s,'rgba(0,0,0,.2)',u*.35);}
-      if(k==='cn'){const uu=w/30;g.save();g.fillStyle='#ffde00';g.strokeStyle='rgba(120,40,0,.35)';g.lineWidth=u*.25;
+      if(k==='us'){const s=h/13;for(let i=1;i<13;i++){const y=i*s,x0=i<7?h*.76:0;line(x0,y,w,y,'rgba(0,0,0,.16)',u*.3);}
+        line(h*.76,0,h*.76,7*s,'rgba(0,0,0,.2)',u*.35);}
+      if(k==='cn'){const uu=h/20;g.save();g.fillStyle='#ffde00';g.strokeStyle='rgba(120,40,0,.35)';g.lineWidth=u*.25;
         star(g,5*uu,5*uu,3*uu,0);g.stroke();for(const[x,y]of[[10,2],[12,4],[12,7],[10,9]]){star(g,x*uu,y*uu,uu,Math.atan2(5-x,-(5-y)));g.stroke();}g.restore();}
+      // the bauhinia and the lotus: white cloth sewn on, its edge just visible
+      if(k==='hk'||k==='mo')emblem(g,k,w,h,'rgba(60,20,10,.3)',.32);
       // hems: the fly end folded twice, top and bottom once, each with a row of stitches
       const fh=u*2.6;g.fillStyle='rgba(0,0,0,.1)';g.fillRect(w-fh,0,fh,h);g.fillRect(0,0,w,u*1.2);g.fillRect(0,h-u*1.2,w,u*1.2);
       line(w-fh*.75,0,w-fh*.75,h,'rgba(0,0,0,.28)',u*.22,st);line(w-fh*.3,0,w-fh*.3,h,'rgba(0,0,0,.22)',u*.22,st);
@@ -334,7 +433,7 @@ void main(){
   }
   // geometry for the metal: [x, y, ax, ay, k, nx, ny, nz, flat]
   function metalPole(p){
-    const{pw}=M,t=[p.dx,p.dy],nm=[-p.dy,p.dx],T=p.top,a=pw*1.5,out=[];
+    const{pw}=M,t=[p.dx,p.dy],nm=[-p.dy,p.dx],T=p.top,a=pw*1.05,out=[];
     const at=(s,w)=>[T.x+t[0]*s+nm[0]*w,T.y+t[1]*s+nm[1]*w];
     const V=(P,k)=>out.push(P[0],P[1],nm[0],nm[1],k,0,0,1,0);
     const tube=(s0,s1,w)=>{const A=at(s0,-w),B=at(s0,w),C=at(s1,-w),D=at(s1,w);V(A,-1);V(B,1);V(C,-1);V(B,1);V(D,1);V(C,-1);};
@@ -380,7 +479,8 @@ void main(){
   function drawScene(){
     const glow=[glowC[0]*glowI,glowC[1]*glowI,glowC[2]*glowI];
     gl.viewport(0,0,FW,FH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    cloths.forEach((c,i)=>{drawCloth(c,glow);drawMetal(metalPole(M.poles[i]),glow);});drawMetal(metalRose(),glow);
+    if(M.mode){drawBands();return;}
+    cloths.forEach((c,i)=>{drawCloth(c,glow);if(!M.mode)drawMetal(metalPole(M.poles[i]),glow);});if(!M.mode)drawMetal(metalRose(),glow);
   }
 
   /* ---------- fallback compass rose (no WebGL): eight silver points ---------- */
@@ -403,20 +503,21 @@ void main(){
   /* ---------- fallback without WebGL: flat waving strips, same layout ---------- */
   let flat=null;
   function drawFlat(t){
-    const g=ox;if(!flat)flat={fr:flagPic('fr',160),cn:flagPic('cn',160),us:flagPic('us',160)};
+    const g=ox;if(!flat)flat={fr:flagPic('fr',160),cn:flagPic('cn',160),us:flagPic('us',160),hk:flagPic('hk',160),mo:flagPic('mo',160)};
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FW,FH);
+    if(M.mode){for(const p of M.poles)g.drawImage(p.pic||(p.pic=flagPic(p.k,Math.round(p.h),M.asp)),0,p.y,FW,p.h);return;}   // the bands, still
     for(const p of M.poles){
       const src=flat[p.k],fh=M.fh,fw=fh*ASPECT[p.k],down=[-p.dx,-p.dy],f=norm2(p.side,.9),cols=30,sw=src.width/cols;
       for(let i=0;i<cols;i++){const u=i/cols,w=reduce?0:fh*.06*u*Math.sin(u*7-t*2.2+p.ph);
-        g.setTransform(f[0]*fw/src.width,f[1]*fw/src.width,down[0]*fh/src.height,down[1]*fh/src.height,p.top.x+f[0]*fw*u+down[0]*(w+M.pw*2),p.top.y+f[1]*fw*u+down[1]*(w+M.pw*2));
+        g.setTransform(f[0]*fw/src.width,f[1]*fw/src.width,down[0]*fh/src.height,down[1]*fh/src.height,p.top.x+f[0]*fw*u+down[0]*(w+M.pw*.8),p.top.y+f[1]*fw*u+down[1]*(w+M.pw*.8));
         g.drawImage(src,i*sw,0,sw+.8,src.height,0,0,sw+.8,src.height);}
       g.setTransform(1,0,0,1,0,0);g.strokeStyle='#d5d9df';g.lineWidth=M.pw;g.beginPath();g.moveTo(M.base.x,M.base.y);g.lineTo(p.top.x,p.top.y);g.stroke();
-      g.fillStyle='#e8ebef';g.save();g.translate(p.top.x,p.top.y);g.rotate(p.a);const a=M.pw*1.45;g.beginPath();g.moveTo(0,-a*3.1);g.lineTo(a*1.1,-a*.95);g.lineTo(0,-a*.1);g.lineTo(-a*1.1,-a*.95);g.closePath();g.fill();g.restore();
+      g.fillStyle='#e8ebef';g.save();g.translate(p.top.x,p.top.y);g.rotate(p.a);const a=M.pw*1.05;g.beginPath();g.moveTo(0,-a*3.1);g.lineTo(a*1.1,-a*.95);g.lineTo(0,-a*.1);g.lineTo(-a*1.1,-a*.95);g.closePath();g.fill();g.restore();
     }
   }
 
   /* ---------- fireworks ---------- */
-  const SHOW=15000;let showStart=0,skyDone=false,skyFade=0;
+  const SHOW=15000;let showStart=0,skyDone=PHONE,skyFade=0;
   const rockets=[],sparks=[];let nextLaunch=0,flash=0,flashHue=0,glowI=0,glowC=[1,1,1];
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const PALETTE=[0,12,28,45,58,90,130,165,190,210,235,265,290,320,340];
@@ -460,22 +561,22 @@ void main(){
   let useGL=!!gl;
   if(useGL){try{glInit();}catch(e){useGL=false;console.warn('finale: WebGL off',e);}}
   let roseDrawn=false;
-  function render(t){if(useGL){drawScene();if(!roseDrawn){ox.clearRect(0,0,FW,FH);roseDrawn=true;}}else{drawFlat(t);drawRose(false);}}
+  function render(t){if(useGL){drawScene();if(!roseDrawn){ox.clearRect(0,0,FW,FH);roseDrawn=true;}}else{drawFlat(t);if(!M.mode)drawRose(false);}}
   function frame(now){
     raf=0;if(!running)return;
     const dt=Math.min(3,(now-last)/16.67),sec=Math.min(.05,(now-last)/1000);last=now;
     const live=now-showStart<SHOW;
-    if(live&&now>=nextLaunch){const n=Math.random()<.3?3:Math.random()<.5?2:1;for(let i=0;i<n;i++)launch();nextLaunch=now+rnd(420,1100);}
+    if(live&&!PHONE&&now>=nextLaunch){const n=Math.random()<.3?3:Math.random()<.5?2:1;for(let i=0;i<n;i++)launch();nextLaunch=now+rnd(420,1100);}
     if(!skyDone){stepSky(dt);if(!live&&!rockets.length&&!sparks.length){skyFade=(skyFade||0)+dt;if(skyFade>90){sx.globalCompositeOperation='source-over';sx.fillStyle='#000';sx.fillRect(0,0,W,H);skyDone=true;}}}
     if(useGL){acc+=sec;let s=0;while(acc>=DT&&s<5){simT+=DT;for(const c of cloths)step(c,simT);acc-=DT;s++;}if(s===5)acc=0;}
     else simT+=sec;
     render(simT);raf=requestAnimationFrame(frame);
   }
   function start(){if(running||root.hidden)return;last=performance.now();
-    if(reduce){staticSky();render(simT);return;}
-    running=true;if(!showStart)showStart=last;if(performance.now()-showStart<SHOW)for(let i=0;i<3;i++)launch();raf=requestAnimationFrame(frame);}
+    if(reduce){if(!PHONE)staticSky();render(simT);return;}
+    running=true;if(!showStart)showStart=last;if(performance.now()-showStart<SHOW&&!PHONE)for(let i=0;i<3;i++)launch();raf=requestAnimationFrame(frame);}
   function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;}
-  function resize(){roseDrawn=false;dpr=Math.min(2,window.devicePixelRatio||1);sizeSky();layout();if(useGL)initCloths(reduce?360:150);render(simT);if(reduce)staticSky();}
+  function resize(){roseDrawn=false;dpr=Math.min(2,window.devicePixelRatio||1);sizeSky();layout();if(useGL)initCloths(reduce?360:150);render(simT);if(reduce&&!PHONE)staticSky();}
   let rt=0;addEventListener('resize',()=>{if(root.hidden)return;clearTimeout(rt);rt=setTimeout(resize,120);});
   document.addEventListener('visibilitychange',()=>{if(root.hidden||reduce)return;if(document.hidden)stop();else start();});
   if(useGL)glc.addEventListener('webglcontextlost',e=>{e.preventDefault();useGL=false;});

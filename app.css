@@ -550,6 +550,9 @@ table.phrases td .say{display:flex;width:max-content}
 .fw-set .lang{position:static}
 .fw-home{display:inline-block;margin-top:18px;color:var(--mute);font-size:14px}
 /* the phone version: only on phones (see the device check at the top of index.html), whatever the size of the window */
+:where(html.is-phone) .fn-stage{width:100vw;max-width:none;align-self:center;margin-inline:calc(50% - 50vw)}   /* the closing flags run edge to edge */
+:where(html.is-phone) .fn-lang,:where(html.is-phone) .fn-explore{display:none!important}   /* the closing screen on a phone: no language switch (the language chosen before stays), no way back to the trip */
+:where(html.is-phone) .fn-col{padding-top:calc(26px + env(safe-area-inset-top,0px))}
 :where(html.is-phone) .menu,:where(html.is-phone) .side,:where(html.is-phone) .scrim{display:none!important}
 :where(html.is-phone) .phead{padding-top:calc(env(safe-area-inset-top) + 22px)}
 :where(html.is-phone) .main{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
