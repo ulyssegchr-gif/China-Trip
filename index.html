@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="china-trip-v31">
+<meta name="app-version" content="china-trip-v32">
 <script>/* language: French unless this visitor chose English (FR / EN switch) */
 (function(){var l='fr';try{if(localStorage.getItem('trip-lang')==='en')l='en';}catch(e){}window.TRIP_LANG=l;document.documentElement.lang=l;})();</script>
 <script>/* phone or laptop version: decided by the device, not by the size of the window. A phone keeps the phone version
@@ -46,11 +46,11 @@
 <script src="splash.js"></script>
 <!-- Closing screen, once the trip is over: fireworks over the flags of France, China and the United States -->
 <section id="finale" class="finale" aria-label="China Trip" hidden>
-  <canvas id="fncv" class="fn-sky" aria-hidden="true"></canvas>
+  <canvas id="flgl" class="fn-gl" aria-hidden="true"></canvas>
   <div class="lang fn-lang" role="group" aria-label="Langue / Language"></div>
   <div class="fn-col">
     <header class="fn-head"><h1 class="land-title fn-title">CHINA <span>TRIP</span><b data-sep></b> <span class="fn-board" data-done role="img"></span></h1></header>
-    <div class="fn-stage" role="img"><canvas id="flgl"></canvas><canvas id="flcv"></canvas></div>
+    <div class="fn-stage" role="group"></div>
     <div class="fn-actions">
       <a class="fn-insta" href="https://www.instagram.com/ulysse.gchr/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 7.6 6.5H5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-2.6L15 4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span data-insta></span></a>
       <button class="enter fn-data" type="button" data-data>x <span aria-hidden="true">→</span></button>

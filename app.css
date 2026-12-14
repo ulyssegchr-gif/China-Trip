@@ -292,17 +292,15 @@ html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
 
 /* ---------- Closing screen: fireworks over the flags of France, China and the United States ---------- */
 .finale{position:fixed;inset:0;z-index:31;overflow:hidden;background:#000;--board:"Barlow Condensed","Arial Narrow",sans-serif}
-.fn-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
-.fn-lang{position:absolute;z-index:2;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));backdrop-filter:blur(6px)}
-.fn-col{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
+.fn-lang{position:absolute;z-index:12;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));backdrop-filter:blur(6px)}
+.fn-col{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;
   padding:calc(22px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.fn-head{flex:none;pointer-events:none}
+.fn-head{flex:none;pointer-events:none;position:relative;z-index:11}
 .fn-stage{flex:1;width:min(100%,900px);min-height:220px;position:relative;pointer-events:none}
-.fn-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.fn-actions{flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:440px}
-.fn-insta{display:inline-flex;align-items:center;gap:9px;color:#fff;font-size:17px;font-weight:600;text-decoration:underline;text-decoration-color:rgba(255,255,255,.45);text-underline-offset:4px;text-decoration-thickness:1.5px;padding:6px 4px;text-shadow:0 1px 12px rgba(3,7,26,.9)}
-.fn-insta:hover{text-decoration-color:#ffcf3f}
-.fn-insta svg{width:22px;height:22px;flex:none;color:#ffcf3f}
+.fn-actions{position:relative;z-index:11;flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:440px}
+.fn-insta{display:inline-flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;min-height:48px;padding:12px 22px;border-radius:999px;border:1.5px solid rgba(255,255,255,.34);background:rgba(255,255,255,.07);color:#fff;font-size:16.5px;font-weight:600;text-decoration:none;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:border-color .2s,background .2s}
+.fn-insta:hover{border-color:#ffcf3f;background:rgba(255,207,63,.1)}
+.fn-insta svg{width:20px;height:20px;flex:none;color:#ffcf3f}
 .fn-data{font-size:16.5px;padding:12px 24px;min-height:48px}
 .fn-explore{all:unset;cursor:pointer;color:#9aa6c4;font-size:14.5px;padding:6px 8px;border-radius:8px}
 .fn-explore:hover,.fn-explore:focus-visible{color:#fff}
@@ -312,15 +310,58 @@ html[lang="fr"] .pc::after{content:"Voir sur la carte →"}
 .finale.intro .fn-head{opacity:1;transform:none;transition-delay:.5s}
 .finale.intro .fn-actions{opacity:1;transform:none;transition-delay:1.1s}
 .finale.intro .fn-lang{opacity:1;transform:none;transition-delay:1.1s}
-@media (max-width:560px){.fn-actions{gap:10px}.fn-insta{font-size:16px}}
+@media (max-width:560px){.fn-actions{gap:10px}}
 @media (prefers-reduced-motion:reduce){.finale .fn-head,.finale .fn-actions,.finale .fn-lang{transition:none;opacity:1;transform:none}}
-.fn-stage canvas+canvas{pointer-events:none}
 .fn-title{font-size:clamp(34px,min(8.4vw,9svh),80px);line-height:1;text-wrap:balance}
 .fn-title b{font-weight:500;color:#cfd4e2}
+/* the flags: each a card on the page; WebGL draws the waving cloth over it (fn-gl), the flat flag stays as the fallback */
+.fn-gl{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:10;pointer-events:none}
+.fn-card{position:relative;z-index:1}
+.fn-flat{display:block;width:100%;height:100%;border-radius:inherit}
+.fn-cloth .fn-flat{visibility:hidden}
+.fn-cloth .fn-card{box-shadow:none!important}   /* the cloth draws its own shadow */
+.fn-data{order:1}.fn-insta{order:2}.fn-explore{order:3}   /* the trip in numbers first, Instagram below it */
+/* the compass rose (finale.js shades each face for the light as it turns) */
+.fn-rose2d{display:block;width:100%;height:100%}
+/* a laptop: China across the top of the screen, fading into the night; the compass rose in full on its edge, like a
+   seal; 中国 · CHINE, the title, the four other flags and the buttons beneath, on the left */
+html.is-laptop .finale{background:#06070f}
+html.is-laptop .fn-hero{position:absolute;left:0;right:0;top:0;height:64%;--top:1;--fade-y:.24}
+html.is-laptop .fn-hero .fn-flat{object-fit:cover;object-position:0 0;-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent);mask-image:linear-gradient(180deg,#000 76%,transparent)}
+.fn-zh{position:absolute;z-index:11;left:6vw;top:calc(55% + 4px);margin:0;font-size:clamp(14px,1.2vw,18px);font-weight:600;line-height:1;color:#ffde00;letter-spacing:.2em;text-shadow:0 2px 12px rgba(0,0,0,.7);pointer-events:none}
+html.is-laptop .fn-col{position:absolute;left:6vw;right:30vw;top:55%;bottom:0;height:auto;align-items:flex-start;justify-content:flex-start;text-align:left;padding:clamp(34px,5.4vh,52px) 0 0;gap:clamp(22px,4vh,38px)}
+html.is-laptop .fn-title{font-size:clamp(30px,3.2vw,56px);text-shadow:0 2px 24px rgba(0,0,0,.6)}
+html.is-laptop .fn-stage{flex:none;width:auto;min-height:0;pointer-events:auto}
+html.is-laptop .fn-actions{flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px;max-width:none}
+html.is-laptop .fn-explore{flex-basis:100%}
+.fn-four{display:flex;gap:clamp(14px,1.6vw,22px);align-items:flex-end}
+.fn-f{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.fn-f .fn-card{width:clamp(78px,7.2vw,104px);border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 10px 24px rgba(0,0,0,.5)}
+.fn-f span{position:relative;z-index:11;font-size:12px;font-weight:600;line-height:1;letter-spacing:.14em;text-transform:uppercase;color:#c9d0ea}
+html.is-laptop .fn-deco{position:absolute;z-index:0;right:7vw;top:64%;width:min(42vh,26vw);aspect-ratio:1;transform:translateY(-50%);pointer-events:none}
+/* a phone: the five flags as cards to swipe through, China in front; the compass under them points to the one in front */
+html.is-phone .finale{background:radial-gradient(90% 55% at 50% 50%,#1d2452 0,#0a0d24 60%,#05060d 100%)}
+html.is-phone .fn-col{padding-top:calc(26px + env(safe-area-inset-top,0px))}
+html.is-phone .fn-stage{flex:1;width:100vw;max-width:none;align-self:center;margin-inline:calc(50% - 50vw);min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;pointer-events:auto}
+.fn-car{--cw:min(240px,62vw,29svh);width:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-block:30px 56px;margin-block:-14px -40px;outline:none;-webkit-overflow-scrolling:touch}
+.fn-car.free{scroll-snap-type:none}   /* while the compass is being turned by hand */
+.fn-car::-webkit-scrollbar{display:none}
+.fn-car::before,.fn-car::after{content:"";flex:none;width:calc(50vw - (var(--cw) + 14px) / 2)}
+.fn-slide{flex:none;width:calc(var(--cw) + 14px);display:flex;align-items:center;justify-content:center;scroll-snap-align:center}
+.fn-slide .fn-card{width:var(--cw);border-radius:18px;box-shadow:0 16px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12)}
+.fn-name{position:relative;z-index:11;margin:0;text-align:center}
+.fn-name b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:26px;font-weight:700;line-height:1;letter-spacing:.04em;color:#fff}
+.fn-name span{display:block;margin-top:7px;font-size:15px;font-weight:600;line-height:1;color:#ffde00;letter-spacing:.2em}
+html.is-phone .fn-rose{position:relative;z-index:11;width:min(176px,20svh);aspect-ratio:1;margin-top:26px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.fn-mark{all:unset;position:absolute;padding:8px;line-height:0;cursor:pointer;transform:translate(-50%,-50%) rotate(var(--r));opacity:.45;transition:opacity .35s,transform .35s ease-out;-webkit-tap-highlight-color:transparent}
+.fn-mark.on{opacity:1;transform:translate(-50%,-50%) rotate(var(--r)) scale(1.35)}
+.fn-mark .fn-mini{display:block;width:24px;height:auto;border-radius:2px;box-shadow:0 3px 6px rgba(0,0,0,.5)}
+.fn-mark:focus-visible{outline:2px solid #ffcf3f;outline-offset:1px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){.fn-mark{transition:none}}
 .fn-board{display:inline-flex;gap:2px;vertical-align:.08em;padding:.11em .13em;margin-left:.08em;background:linear-gradient(#0d0e11,#060607);border:1px solid #2c2f38;border-radius:8px;box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05)}
-.fn-board .f{line-height:1;letter-spacing:0;text-shadow:none}
-@media (max-width:560px){.fn-col{padding-top:calc(66px + env(safe-area-inset-top,0px))}}
+.fn-board .f{line-height:1;letter-spacing:0;color:#3ee07a;text-shadow:0 0 10px rgba(62,224,122,.35)}   /* green: done, like a flight that has landed */
 html.finale-on,html.finale-on body{overflow:hidden}
+html.finale-on{scrollbar-gutter:auto}   /* no empty scroll-bar strip down the right of the closing screen */
 
 /* ---------- The trip in numbers: a quiz opened from the closing screen ---------- */
 .numbers{position:fixed;inset:0;z-index:32;background:#05070c;color:#f2f4fa;--ok:#2fd47a;--bad:#ff4d4d;--edge:#262b38;--board:"Barlow Condensed","Arial Narrow",sans-serif}
@@ -550,10 +591,7 @@ table.phrases td .say{display:flex;width:max-content}
 .fw-set .lang{position:static}
 .fw-home{display:inline-block;margin-top:18px;color:var(--mute);font-size:14px}
 /* the phone version: only on phones (see the device check at the top of index.html), whatever the size of the window */
-:where(html.is-phone) .fn-stage{width:100vw;max-width:none;align-self:center;margin-inline:calc(50% - 50vw)}   /* the closing flags run edge to edge */
 :where(html.is-phone) .fn-lang,:where(html.is-phone) .fn-explore{display:none!important}   /* the closing screen on a phone: no language switch (the language chosen before stays), no way back to the trip */
-:where(html.is-phone) .fn-col{padding-top:calc(26px + env(safe-area-inset-top,0px))}
-:where(html.is-phone) .fn-data{order:1}:where(html.is-phone) .fn-insta{order:2}   /* the trip in numbers first, Instagram below it */
 :where(html.is-phone) .menu,:where(html.is-phone) .side,:where(html.is-phone) .scrim{display:none!important}
 :where(html.is-phone) .phead{padding-top:calc(env(safe-area-inset-top) + 22px)}
 :where(html.is-phone) .main{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
