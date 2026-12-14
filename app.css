@@ -553,6 +553,7 @@ table.phrases td .say{display:flex;width:max-content}
 :where(html.is-phone) .fn-stage{width:100vw;max-width:none;align-self:center;margin-inline:calc(50% - 50vw)}   /* the closing flags run edge to edge */
 :where(html.is-phone) .fn-lang,:where(html.is-phone) .fn-explore{display:none!important}   /* the closing screen on a phone: no language switch (the language chosen before stays), no way back to the trip */
 :where(html.is-phone) .fn-col{padding-top:calc(26px + env(safe-area-inset-top,0px))}
+:where(html.is-phone) .fn-data{order:1}:where(html.is-phone) .fn-insta{order:2}   /* the trip in numbers first, Instagram below it */
 :where(html.is-phone) .menu,:where(html.is-phone) .side,:where(html.is-phone) .scrim{display:none!important}
 :where(html.is-phone) .phead{padding-top:calc(env(safe-area-inset-top) + 22px)}
 :where(html.is-phone) .main{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}

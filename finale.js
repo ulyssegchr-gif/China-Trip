@@ -126,9 +126,9 @@
       // the phone: no poles; five flags one above the other, each a band across the whole screen that never moves
       // at its edges: it waves only in its light and shadow, like the opening flag, in a wind from the left.
       // Drawn wider than usual, the flags keep their emblems to scale.
-      const n=5,gap=0,bh=FH/n;   // the five flags touch
-      const poles=['mo','hk','cn','fr','us'].map((k,i)=>({k,y:gap+(bh+gap)*i,h:bh}));
-      M={base:{x:FW/2,y:FH},L:bh*4,fh:bh,rose:0,pw:2,poles,mode:'bands',gap,bh,asp:FW/bh};
+      const n=5,gap=0,top=Math.round(FH*.07),bh=(FH-2*top)/n;   // the five flags touch, with a little room above and below
+      const poles=['mo','hk','cn','fr','us'].map((k,i)=>({k,y:top+bh*i,h:bh}));
+      M={base:{x:FW/2,y:FH},L:bh*4,fh:bh,rose:0,pw:2,poles,mode:'bands',gap,top,bh,asp:FW/bh};
       return;
     }
     // where each pole's top stands, in pole lengths from the compass rose (x to the right, y up): each flag flies
@@ -244,7 +244,7 @@
   function bandInit(){
     BP=prog(`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`,
 `precision highp float;
-uniform sampler2D tex;uniform vec2 res;uniform float t;uniform float dpr;uniform float gap;uniform float bh;uniform float th;
+uniform sampler2D tex;uniform vec2 res;uniform float t;uniform float dpr;uniform float top;uniform float bh;uniform float th;
 const float PI=3.14159265;const float N=5.;
 float crease(float x,float k){float c=sin(x);return -sqrt(c*c+k);}
 // height of the cloth in one band: folds running slightly on the diagonal, carried from left to right by the wind,
@@ -260,13 +260,12 @@ float H(vec2 q,float ph){
 }
 void main(){
   vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);
-  float y0=p.y-gap,idx=floor(y0/(bh+gap)),ly=y0-idx*(bh+gap);
-  if(idx<0.||idx>N-1.||ly<0.||ly>bh)discard;
+  float y0=p.y-top,idx=floor(y0/bh),ly=y0-idx*bh;
+  if(idx<0.||idx>N-1.)discard;
   float ph=idx*1.93;vec2 q=vec2(p.x,ly);
   float e=1.5*dpr,R=bh*.24,h=H(q,ph);
   vec2 g=vec2(H(q+vec2(e,0.),ph)-h,H(q+vec2(0.,e),ph)-h)/e*R;
-  vec2 w=q+vec2((h+.8)*R*.3,(h+.8)*R*.45);                         // the folds bend the picture a little (around the flag's own centre)
-  vec2 uv=clamp(w/vec2(res.x,bh),0.,1.);
+  vec2 uv=clamp(q/vec2(res.x,bh),0.,1.);                            // the picture stays exactly in place: only its light moves
   vec3 base=texture2D(tex,vec2(uv.x,clamp((idx+uv.y)/N,idx/N+th,(idx+1.)/N-th))).rgb;   // never a line of the next flag
   vec3 nrm=normalize(vec3(-g,1.)),Ld=normalize(vec3(-.5,-.62,.6)),Hv=normalize(Ld+vec3(0.,0.,1.));
   float dif=dot(nrm,Ld)-Ld.z,nh=max(dot(nrm,Hv),0.);
@@ -291,7 +290,7 @@ void main(){
     gl.useProgram(BP.prog);gl.disable(gl.DEPTH_TEST);
     gl.bindBuffer(gl.ARRAY_BUFFER,BP.buf);gl.enableVertexAttribArray(BP.p);gl.vertexAttribPointer(BP.p,2,gl.FLOAT,false,0,0);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bandTex);gl.uniform1i(BP.tex,0);
-    gl.uniform2f(BP.res,FW,FH);gl.uniform1f(BP.t,simT);gl.uniform1f(BP.dpr,dpr);gl.uniform1f(BP.gap,M.gap);gl.uniform1f(BP.bh,M.bh);gl.uniform1f(BP.th,1/(hb*5));
+    gl.uniform2f(BP.res,FW,FH);gl.uniform1f(BP.t,simT);gl.uniform1f(BP.dpr,dpr);gl.uniform1f(BP.top,M.top);gl.uniform1f(BP.bh,M.bh);gl.uniform1f(BP.th,1/(hb*5));
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
   function glInit(){
