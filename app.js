@@ -210,6 +210,8 @@ if('serviceWorker' in navigator&&!window.TRIP_MOCK&&(location.protocol==='https:
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});
     setInterval(()=>reg.update().catch(()=>{}),30*60e3);
   }).catch(()=>{});
-  navigator.serviceWorker.ready.then(r=>{if(r.active)r.active.postMessage('status');}).catch(()=>{});
+  // a laptop saves the maps for offline use a few seconds after the page has loaded; a phone (no maps) drops them
+  navigator.serviceWorker.ready.then(r=>{if(!r.active)return;r.active.postMessage('status');
+    setTimeout(()=>{if(navigator.serviceWorker.controller||r.active)r.active.postMessage(phone()?'nomaps':'maps');},phone()?0:5000);}).catch(()=>{});
 }
 })();

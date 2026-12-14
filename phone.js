@@ -14,14 +14,14 @@ const T=EN?{lapT:'Even more on a computer',lapP:'On a phone, here are the essent
   note:'Thank you all for being such a big part of this trip, see you soon!',guideBtn:'Guide',
   fTitle:'Follow the trip',fSub:'The photos, and every evening the day’s recap.',
   insta:'Instagram',instaS:'The photos of the trip',waT:'WhatsApp group',waS:'Every evening, the day’s recap with photos',join:'Join the group',soon:'Link coming soon',
-  lang:'Language',home:'Back to the home page',back:'Guides',play:'Play the video',homeL:'Home'}
+  lang:'Language',home:'Back to the home page',back:'Guides',homeL:'Home'}
  :{lapT:'Encore plus sur ordinateur',lapP:'Sur téléphone, voici l’essentiel. Sur un ordinateur, le site complet : la carte interactive de chaque ville avec ses lignes de métro, et les photos de tous les lieux.',lapS:'M’envoyer le lien',lapC:'Lien copié !',lapOk:'Compris',lapStrip:'Sur ordinateur : les cartes des villes, les lignes de métro et les photos des lieux.',lapSend:'Envoyer le lien',
   prog:'Programme',trip:'Le voyage',guides:'Guides',follow:'Suivre',
   gTitle:'Guides de voyage',gSub:'Les quatre villes : ce qu’il faut voir et savoir.',nights:'nuits',open:'Ouvrir le guide',
   note:'Merci à tous de faire partie intégrante de ce voyage, on se revoit vite !',guideBtn:'Guide',
   fTitle:'Suivre le voyage',fSub:'Les photos, et chaque soir le récap de la journée.',
   insta:'Instagram',instaS:'Les photos du voyage',waT:'Groupe WhatsApp',waS:'Chaque soir, le récap de la journée avec les photos',join:'Rejoindre le groupe',soon:'Lien bientôt disponible',
-  lang:'Langue',home:'Revenir à l’accueil',back:'Guides',play:'Lancer la vidéo',homeL:'Accueil'};
+  lang:'Langue',home:'Revenir à l’accueil',back:'Guides',homeL:'Accueil'};
 const CODE={hk:'HKG',sz:'SZX',gz:'CAN',sh:'PVG',ny:'JFK'};
 // the round flags: China, and the two special administrative regions Ulysse visits, Hong Kong and Macau
 const FL={cn:`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#de2910"/><g fill="#ffde00" transform="translate(20 20.5) scale(2.25) translate(-7.6 -5.5)"><polygon points="5.00,2.00 5.67,4.07 7.85,4.07 6.09,5.35 6.76,7.43 5.00,6.15 3.24,7.43 3.91,5.35 2.15,4.07 4.33,4.07"/><polygon points="9.14,2.51 9.62,1.97 9.25,1.34 9.91,1.63 10.39,1.08 10.33,1.80 11.00,2.09 10.29,2.25 10.22,2.97 9.85,2.35"/><polygon points="11.01,4.14 11.66,3.82 11.56,3.10 12.07,3.62 12.72,3.30 12.38,3.95 12.88,4.47 12.17,4.34 11.83,4.99 11.73,4.27"/><polygon points="11.04,6.73 11.76,6.70 11.96,6.00 12.21,6.68 12.94,6.66 12.37,7.10 12.62,7.79 12.01,7.38 11.44,7.83 11.64,7.13"/><polygon points="9.22,8.38 9.90,8.63 10.35,8.06 10.32,8.79 11.00,9.05 10.30,9.24 10.26,9.96 9.87,9.36 9.16,9.55 9.62,8.98"/></g></svg>`,

@@ -13,16 +13,14 @@ const NAME={air:EN?'In the air':'En vol',hk:'Hong Kong',sz:'Shenzhen',gz:EN?'Gua
 const dateOf=(i,o)=>new Date(Date.UTC(2027,4,12+i)).toLocaleDateString(LOC,Object.assign({timeZone:'UTC',day:'numeric',month:'long'},o||{}));
 const T=EN?{
   title:'Daily program',sub:'Each day of the trip, what Ulysse is up to that day. A new day lights up on the dial every night at midnight, China time.',
-  before:'Before the trip',come:'Come back on May 12 for day 1 of the trip!',opens:'Day 1 opens in',
-  opensAt:d=>`Opens ${d}`,opensOn:'Opens on',secret:'Top secret for now',back:'Back to today',
+  opensOn:'Opens on',
   next:'Next stop',inDays:n=>n<=0?'today':n===1?'tomorrow':`in ${n} days`,nights:n=>`${n} nights`,
   day:'Day',days:'Days',and:'and',flights:'Flights',today:'Today',in1:'Day 1 in',dleft:'days',morning:'Morning',afternoon:'Afternoon',evening:'Evening',
   pass:'Boarding pass',from:'From',to:'To',pax:'Passenger',arrive:'Arrival',stay:'Stay',by:'By',plane:'PLANE',train:'TRAIN',
   look:(c,first)=>`Take a look at ${c}, Ulysse’s ${first?'first':'next'} stop!`,watch:'Watch the video',d:'d',h:'h',m:'min'
 }:{
   title:'Programme du jour',sub:'Chaque jour du voyage, ce que fait Ulysse ce jour-là. Un nouveau jour s’allume sur le cadran chaque nuit à minuit, heure de Chine.',
-  before:'Avant le départ',come:'Revenez le 12 mai pour le 1<sup>er</sup> jour du voyage !',opens:'Le jour 1 se dévoile dans',
-  opensAt:d=>`S’ouvre le ${d}`,opensOn:'S’ouvre le',secret:'Top secret pour l’instant',back:'Revenir à aujourd’hui',
+  opensOn:'S’ouvre le',
   next:'Prochaine étape',inDays:n=>n<=0?'aujourd’hui':n===1?'demain':`dans ${n} jours`,nights:n=>`${n} nuits`,
   day:'Jour',days:'Jours',and:'et',flights:'Vols',today:'Aujourd’hui',in1:'Jour 1 dans',dleft:'jours',morning:'Matin',afternoon:'Après-midi',evening:'Soir',
   pass:'Carte d’embarquement',from:'Départ',to:'Arrivée',pax:'Passager',arrive:'Arrivée',stay:'Séjour',by:'En',plane:'AVION',train:'TRAIN',
@@ -42,7 +40,6 @@ const NAMES={hk:'Hong Kong',sz:'Shenzhen',gz:EN?'Guangzhou':'Canton',sh:'Shangha
 const PLANE='<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" fill="currentColor" transform="rotate(90 12 12)"/>';
 const TRAIN='<path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm-1 4v4h12V7zm2 7.5a1.2 1.2 0 1 0 0 .01zm8 0a1.2 1.2 0 1 0 0 .01zM7 18l-2 3h2.4l1.6-2.4h6l1.6 2.4H19l-2-3z" fill="currentColor"/>';
 const PLAY='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
-const LOCK='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/></svg>';
 
 /* ---------- morning, afternoon, evening ---------- */
 const ICONS={
@@ -80,7 +77,6 @@ function blank(i,j,n){let s=i*7+j*13+3;const r=()=>(s=(s*16807)%2147483647)/2147
 const BD=EN?{day:'Day',city:'City',status:'Status',now:'Ongoing',done:'Over',soon:'On schedule',cd:'Day 1 opens in',come:'Come back on May 12 for day 1 of the trip!'}
           :{day:'Jour',city:'Ville',status:'Statut',now:'En cours',done:'Terminé',soon:'À l’heure',cd:'Le jour 1 se dévoile dans',come:'Revenez le 12 mai pour le 1er jour du voyage !'};
 const CODE={hk:'HKG',sz:'SZX',gz:'CAN',sh:'PVG'};
-const shortDate=i=>up(dateOf(i,{month:'short'})).replace('.','');
 /* ---------- the day, as a departures board: everything in split-flap tiles, always the same size ---------- */
 function renderCard(quiet){const k=now();clearInterval(flip.t);
   const i=sel!=null?sel:Math.max(0,Math.min(k,N-1)),before=k<0&&sel==null,open=!before&&i<=k,isT=i===k,c=cityOf(i);
@@ -158,9 +154,5 @@ function show(){sel=null;render();
   clearInterval(ticker);ticker=setInterval(()=>{if(now()<0){if(sel==null)renderCard(true);dial();}},30e3);}
 function hide(){if(sky)sky.stop();clearInterval(ticker);}
 addEventListener('resize',()=>{if(P.hidden)return;dial();renderCard(true);if(sky)sky.resize();});
-// the next stop, for the phone version's mini-player
-function next(){const k=now(),n=nextStop(k);if(!n)return null;
-  const inN=k<0?Math.round((Date.UTC(2027,4,13)-Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/DAYMS):(n.arr-12)-k;
-  return{id:n.id,name:NAMES[n.id],code:n.to,from:n.from,by:n.by,when:T.inDays(inN),label:T.next,video:VIDEOS[n.id]||null,look:VIDEOS[n.id]?T.look(NAMES[n.id],n.id==='hk'):''};}
-window.TripDaily={page:P,show,hide,next};
+window.TripDaily={page:P,show,hide};
 })();

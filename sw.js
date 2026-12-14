@@ -7,10 +7,13 @@
      reload (at once if just opened or in the background, else when the person comes back to it);
      an older page that does not answer is reloaded.
    Bump VERSION, and the app-version line in index.html, whenever the app or data changes. */
-const VERSION='china-trip-v27',PHOTOS='china-trip-photos';
-const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','landing.js','finale.js','numbers.js','daily.js','speak.js','phone.js','courierprime.woff2','courierprime-italic.woff2','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
+const VERSION='china-trip-v28',PHOTOS='china-trip-photos';
+const FILES=['./','index.html','app.css','cities.js','photos.js','flag.js','landing.js','finale.js','numbers.js','daily.js','speak.js','phone.js','courierprime.woff2','courierprime-italic.woff2','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
-  'region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js','sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];
+  'sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];
+// the laptop maps (about 15 MB): saved only when a laptop page asks for them; the phone version has no maps,
+// so phones never download them (and drop them if an older version had saved them)
+const MAPS=['d3.min.js','region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js'];
 // big files that rarely change: served from the device; refreshed only when VERSION changes
 const BIG=/\/((hk|sz|gz|sh|region|d3\.min)\.js|z[0-9a-z]+\.jpg|[^/]+\.woff2|(icon|maskable)-\d+\.png|apple-touch-icon\.png)$/;
 
@@ -32,6 +35,10 @@ self.addEventListener('install',e=>{e.waitUntil((async()=>{
       if(r.status===304){await cache.put(f,prev);return;}
       if(r.ok&&!(await empty(r))){await cache.put(f,r);return;}}catch(_){}}
     await cache.put(f,await getFile(f));}));
+  await Promise.all(MAPS.map(async f=>{
+    const prev=await old(f);if(!prev||await empty(prev))return;const tag=prev.headers.get('ETag');
+    try{const r=await fetch(f,{cache:'no-store',headers:tag?{'If-None-Match':tag}:{}});
+      if(r.status===304)await cache.put(f,prev);else if(r.ok&&!(await empty(r)))await cache.put(f,r);}catch(_){}}));
   await self.skipWaiting();})());});
 
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
@@ -49,7 +56,14 @@ async function newVersion(){
     setTimeout(()=>{if(!ok&&c.navigate)c.navigate(c.url).catch(()=>{});done();},2500);})));
 }
 async function tell(){const has=await caches.open(VERSION).then(c=>c.match('sh.js'));if(!has)return;(await self.clients.matchAll()).forEach(c=>c.postMessage('cached'));}
-self.addEventListener('message',e=>{if(e.data==='status')tell();});
+async function saveMaps(){const c=await caches.open(VERSION);
+  for(const f of MAPS){if(await c.match(f))continue;try{await c.put(f,await getFile(f));}catch(_){return;}}
+  await tell();}
+async function dropMaps(){const c=await caches.open(VERSION);await Promise.all(MAPS.map(f=>c.delete(f)));}
+self.addEventListener('message',e=>{
+  if(e.data==='status')e.waitUntil(tell());
+  else if(e.data==='maps')e.waitUntil(saveMaps());
+  else if(e.data==='nomaps')e.waitUntil(dropMaps());});
 
 // network first, saved copy as the fallback (offline, error, or no answer within 4 s)
 function fresh(req,key){return new Promise(resolve=>{

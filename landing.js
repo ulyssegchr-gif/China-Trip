@@ -26,23 +26,15 @@ function makeSky(cv,opt){
     for(let y=4;y<Math.max(...hs)-2;y+=dy)for(let x=Math.min(...xs)+1;x<Math.max(...xs)-1;x+=dx)if(rnd()<p){c.fillStyle=`rgba(${col},${(.45+rnd()*.5).toFixed(2)})`;c.fillRect(x*S,GY-y*V,w*S,h*V);}
     c.restore();}
   // the landmarks
-  // Jin Mao: 16 tiers, each one-eighth shorter than the one below, a small eave at each setback, then the crown and spire (421 m)
-  const JMT=[];{let h=0,hh=25;for(let i=0;i<16;i++){JMT.push([h,h+hh,11.5-i*.4]);h+=hh;hh*=7/8;}}
-  const JM=(()=>{const L=[];JMT.forEach(([a,b,w])=>L.push([865-w,a],[865-w,b-1.1],[865-w-.7,b]));
-    const top=JMT[15][1];L.push([865-5.2,top],[865-5.2,top+3],[865-4,top+3.6],[865-4,top+7],[865-2.8,top+7.6],[865-2.8,top+11],[865-1.5,top+11.6],[865-1,top+16],[865-.3,top+18],[865-.12,200]);
-    return[...L,...L.map(([x,y])=>[1730-x,y]).reverse()];})();
   // SWFC seen from the Bund: a broad face that narrows gently, the trapezoid opening (wider at the top) under a thin top beam
-  const swl=h=>880+4.5*(h/234)**1.6,swr=h=>908-4.5*(h/234)**1.6;
+  const swl=h=>880+4.5*(h/234)**1.6;
   const SWFC=(()=>{const L=[],R=[];for(let h=0;h<=234;h+=9)L.push([swl(Math.min(h,234)),Math.min(h,234)]);L.push([swl(234),234]);for(let i=L.length-1;i>=0;i--)R.push([1788-L[i][0],L[i][1]]);return[...L,...R];})();
-  const HOLE=[[887.6,228],[900.4,228],[897.6,206],[890.4,206]];
   const SZMID=[[280,291,88],[349,361,126],[364,377,98],[381,388,70],[413,425,116],[427,436,82],[462,474,104]];
   // where the landmarks stand: nothing low is drawn in front of these, and no window of a building behind shows through them
   // the red beacons; two on the same roof (same height, close together) share one rhythm and blink together
   const BEA=[...SHB,...HKB,...SZB,...GZB],BEG=BEA.map(b=>BEA.findIndex(o=>Math.abs(o[1]-b[1])<.6&&Math.abs(o[0]-b[0])<35));
   const LMX=[[24,78],[83,113],[123,170],[182,217],[280,316],[320,357],[380,420],[434,470],[497,618],[632,668],[681,734],[762,826],[822,851],[860,901],[904,980]];
   const inLM=(a,b)=>LMX.some(([l,r])=>a<r+1&&b>l-1);
-  const SHT=(()=>{const xl=h=>925+7*(h/300)**1.4,xr=h=>958-10*(h/300)**1.15;const L=[],R=[];for(let h=0;h<=292;h+=4)L.push([xl(h),h]);for(let h=300;h>=0;h-=4)R.push([xr(h),h]);return[...L,[xl(292)+2,295],...R];})();
-  const sxl=h=>925+7*(h/300)**1.4,sxr=h=>958-10*(h/300)**1.15;
   function size(){
     const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     GY=Math.round(H*opt.ground);SG=!!opt.single&&W<900;const top=opt.top?opt.top():0,K=1.1,S0=SG?W*.84/226:W>=900?W/1000:W*.8/215;
@@ -218,13 +210,13 @@ const LEGS=[{d:'2027-05-12',to:'hk',by:'air'},{d:'2027-05-19',to:'sz',by:'rail'}
 const B={
   fr:{name:{hk:'HONG KONG',sz:'SHENZHEN',gz:'CANTON',sh:'SHANGHAI',ny:'NEW YORK'},city:{hk:'Hong Kong',sz:'Shenzhen',gz:'Canton',sh:'Shanghai',ny:'New York'},
       mon:['JANV','FÉV','MARS','AVR','MAI','JUIN','JUIL','AOÛT','SEPT','OCT','NOV','DÉC'],by:{air:'AVION',rail:'TRAIN'},byText:{air:'en avion',rail:'en train à grande vitesse'},
-      st:['À L’HEURE','EN ROUTE','PARTI'],cols:['Date','Destination','Mode','Statut'],title:'DÉPARTS',both:'DÉPARTS · DEPARTURES',here:'Ulysse est ici',
+      st:['À L’HEURE','EN ROUTE','PARTI'],cols:['Date','Destination','Mode','Statut'],title:'DÉPARTS',here:'Ulysse est ici',
       next:'Prochaine étape : {b} · {by}',today:'Aujourd’hui : {b} · {by}',done:'Voyage terminé · merci d’avoir suivi Ulysse',dates:'12 mai – 2 juin 2027',
       row:'{city}, {date}, {by} : {st}. Ouvrir la carte de {city}',sky:'Les quatre villes de nuit et leurs tours : Hong Kong, Shenzhen, Canton et Shanghai',stWord:['à l’heure','en route','parti'],
       count:{days:['DÉPART DANS {n} JOURS','DÉPART J-{n}'],tomorrow:['DÉPART DEMAIN'],out:['EMBARQUEMENT'],now:['EN CE MOMENT À {N}','À {N}'],home:['RETOUR À NEW YORK','RETOUR NEW YORK'],back:['BON RETOUR ULYSSE']}},
   en:{name:{hk:'HONG KONG',sz:'SHENZHEN',gz:'GUANGZHOU',sh:'SHANGHAI',ny:'NEW YORK'},city:{hk:'Hong Kong',sz:'Shenzhen',gz:'Guangzhou',sh:'Shanghai',ny:'New York'},
       mon:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],by:{air:'FLIGHT',rail:'TRAIN'},byText:{air:'by plane',rail:'by high-speed train'},
-      st:['ON TIME','DEPARTING','DEPARTED'],cols:['Date','Destination','Mode','Status'],title:'DEPARTURES',both:'DEPARTURES · DÉPARTS',here:'Ulysse is here',
+      st:['ON TIME','DEPARTING','DEPARTED'],cols:['Date','Destination','Mode','Status'],title:'DEPARTURES',here:'Ulysse is here',
       next:'Next stop: {b} · {by}',today:'Today: {b} · {by}',done:'Trip over · thanks for following Ulysse',dates:'12 May – 2 June 2027',
       row:'{city}, {date}, {by}: {st}. Open the {city} map',sky:'The four cities at night with their towers: Hong Kong, Shenzhen, Guangzhou and Shanghai',stWord:['on time','departing','departed'],
       count:{days:['DEPARTS IN {n} DAYS','{n} DAYS TO GO'],tomorrow:['DEPARTS TOMORROW'],out:['NOW BOARDING'],now:['NOW IN {N}','IN {N}'],home:['RETURN TO NEW YORK','HOME TODAY'],back:['WELCOME HOME ULYSSE','WELCOME HOME']}}

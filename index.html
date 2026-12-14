@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="china-trip-v27">
+<meta name="app-version" content="china-trip-v28">
 <script>/* language: French unless this visitor chose English (FR / EN switch) */
 (function(){var l='fr';try{if(localStorage.getItem('trip-lang')==='en')l='en';}catch(e){}window.TRIP_LANG=l;document.documentElement.lang=l;})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -88,9 +88,13 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="d3.min.js"></script>
+<script>/* the map engine and the region map are for the laptop version only (the phone version has no maps);
+   a phone turned wide enough for the laptop version reloads once to get them */
+window.TRIP_WIDE=!matchMedia('(max-width:760px)').matches;
+if(TRIP_WIDE)document.write('<script src="d3.min.js"><\/script>');
+else(function(q,f){q.addEventListener?q.addEventListener('change',f):q.addListener(f);})(matchMedia('(max-width:760px)'),function(e){if(!e.matches&&!window.d3)location.reload();});</script>
 <script src="cities.js"></script>
-<script src="region.js"></script>
+<script>if(TRIP_WIDE)document.write('<script src="region.js"><\/script>');</script>
 <script>/* every file sits side by side here (no folders): drop the folder names in the data paths */
 TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).forEach(t=>{t.src=t.src.split('/').pop();});</script>
 <script src="photos.js"></script>
@@ -104,7 +108,7 @@ TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).
 <script src="phone.js"></script>
 <script src="app.js"></script>
 <script>/* self-repair: if a piece of the site arrived empty (a host hiccup), fetch every piece afresh and reload, once per visit */
-(function(){var need=['TripSplash','TripPhotos','TripLanding','TripSky','TripNumbers','TripGeo','TripDaily','TripSpeak','TripPhone','d3'],ok=need.every(function(k){return window[k];});
+(function(){var need=['TripSplash','TripPhotos','TripLanding','TripSky','TripNumbers','TripGeo','TripDaily','TripSpeak','TripPhone'].concat(window.TRIP_WIDE?['d3','TRIP_REGION']:[]),ok=need.every(function(k){return window[k];});
 try{var css=[].filter.call(document.styleSheets,function(x){return /app\.css/.test(x.href||'');})[0];ok=ok&&!!css&&css.cssRules.length>0;}catch(e){}
 var K='trip-repair';try{if(ok){sessionStorage.removeItem(K);return;}if(sessionStorage.getItem(K))return;sessionStorage.setItem(K,'1');}catch(e){return;}
 var urls=[].map.call(document.querySelectorAll('script[src],link[rel=stylesheet]'),function(x){return x.src||x.href;});
