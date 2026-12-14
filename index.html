@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="china-trip-v26">
+<meta name="app-version" content="china-trip-v27">
 <script>/* language: French unless this visitor chose English (FR / EN switch) */
 (function(){var l='fr';try{if(localStorage.getItem('trip-lang')==='en')l='en';}catch(e){}window.TRIP_LANG=l;document.documentElement.lang=l;})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -103,5 +103,13 @@ TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).
 <script src="speak.js"></script>
 <script src="phone.js"></script>
 <script src="app.js"></script>
+<script>/* self-repair: if a piece of the site arrived empty (a host hiccup), fetch every piece afresh and reload, once per visit */
+(function(){var need=['TripSplash','TripPhotos','TripLanding','TripSky','TripNumbers','TripGeo','TripDaily','TripSpeak','TripPhone','d3'],ok=need.every(function(k){return window[k];});
+try{var css=[].filter.call(document.styleSheets,function(x){return /app\.css/.test(x.href||'');})[0];ok=ok&&!!css&&css.cssRules.length>0;}catch(e){}
+var K='trip-repair';try{if(ok){sessionStorage.removeItem(K);return;}if(sessionStorage.getItem(K))return;sessionStorage.setItem(K,'1');}catch(e){return;}
+var urls=[].map.call(document.querySelectorAll('script[src],link[rel=stylesheet]'),function(x){return x.src||x.href;});
+var clear=window.caches?caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!=='china-trip-photos';}).map(function(k){return caches.delete(k);}));}):Promise.resolve();
+Promise.all(urls.map(function(u){return fetch(u,{cache:'reload'}).catch(function(){});}).concat([clear.catch(function(){})])).then(function(){location.reload();});})();
+</script>
 </body>
 </html>

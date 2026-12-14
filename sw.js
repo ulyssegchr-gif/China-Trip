@@ -7,23 +7,31 @@
      reload (at once if just opened or in the background, else when the person comes back to it);
      an older page that does not answer is reloaded.
    Bump VERSION, and the app-version line in index.html, whenever the app or data changes. */
-const VERSION='china-trip-v26',PHOTOS='china-trip-photos';
+const VERSION='china-trip-v27',PHOTOS='china-trip-photos';
 const FILES=['./','index.html','app.css','d3.min.js','cities.js','photos.js','flag.js','landing.js','finale.js','numbers.js','daily.js','speak.js','phone.js','courierprime.woff2','courierprime-italic.woff2','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
   'region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js','sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];
 // big files that rarely change: served from the device; refreshed only when VERSION changes
 const BIG=/\/((hk|sz|gz|sh|region|d3\.min)\.js|z[0-9a-z]+\.jpg|[^/]+\.woff2|(icon|maskable)-\d+\.png|apple-touch-icon\.png)$/;
 
+// an answer with no content (the host once served empty files for a while) is never saved or used when a real copy exists
+const empty=async r=>{try{return r.status===200&&(await r.clone().arrayBuffer()).byteLength===0;}catch(_){return false;}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function getFile(f){for(let i=0;i<4;i++){
+  const r=await fetch(new Request(f,{cache:'reload'}));if(!r.ok)throw new Error(f+' '+r.status);
+  if(!(await empty(r)))return r;await wait(2000*(i+1));}
+  throw new Error(f+' came back empty');}
+
 // save every file; keep the old copy of a file the server says has not changed (same ETag)
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const cache=await caches.open(VERSION),olds=(await caches.keys()).filter(k=>k!==VERSION&&k!==PHOTOS);
   const old=async f=>{for(const k of olds){const r=await (await caches.open(k)).match(f);if(r)return r;}return null;};
   await Promise.all(FILES.map(async f=>{
-    const prev=await old(f),tag=prev&&prev.headers.get('ETag');
+    let prev=await old(f);if(prev&&await empty(prev))prev=null;const tag=prev&&prev.headers.get('ETag');
     if(tag){try{const r=await fetch(f,{cache:'no-store',headers:{'If-None-Match':tag}});
       if(r.status===304){await cache.put(f,prev);return;}
-      if(r.ok){await cache.put(f,r);return;}}catch(_){}}
-    const r=await fetch(new Request(f,{cache:'reload'}));if(!r.ok)throw new Error(f+' '+r.status);await cache.put(f,r);}));
+      if(r.ok&&!(await empty(r))){await cache.put(f,r);return;}}catch(_){}}
+    await cache.put(f,await getFile(f));}));
   await self.skipWaiting();})());});
 
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
@@ -48,9 +56,10 @@ function fresh(req,key){return new Promise(resolve=>{
   let sent=false;const send=r=>{if(!sent){sent=true;resolve(r);}};
   const saved=()=>caches.match(key,{ignoreSearch:true});
   const t=setTimeout(()=>saved().then(r=>{if(r)send(r);}),4000);
-  fetch(req).then(res=>{
+  fetch(req).then(async res=>{
+    if(await empty(res)){const s=await saved();if(s&&!(await empty(s))){clearTimeout(t);send(s);return;}}
     clearTimeout(t);
-    if(res.ok&&res.type==='basic'){const cp=res.clone();caches.open(VERSION).then(c=>c.put(key,cp)).catch(()=>{});}
+    if(res.ok&&res.type==='basic'&&!(await empty(res))){const cp=res.clone();caches.open(VERSION).then(c=>c.put(key,cp)).catch(()=>{});}
     // a page must not be answered with a redirected response: pass on its content instead
     if(res.redirected&&req.mode==='navigate')res.blob().then(b=>send(new Response(b,{status:res.status,headers:res.headers})));
     else send(res);
@@ -71,7 +80,7 @@ self.addEventListener('fetch',e=>{
   if(url.origin!==location.origin)return;
   if(req.mode==='navigate'){e.respondWith(fresh(new Request(url.href,{cache:'no-cache'}),'index.html'));return;}
   if(BIG.test(url.pathname)){
-    e.respondWith(caches.match(req,{ignoreSearch:true}).then(r=>r||fetch(req).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put(req,cp));}return res;})));
+    e.respondWith(caches.match(req,{ignoreSearch:true}).then(async r=>(r&&!(await empty(r)))?r:fetch(req).then(async res=>{if(res.ok&&!(await empty(res))){const cp=res.clone();caches.open(VERSION).then(c=>c.put(req,cp));}return res;})));
     return;
   }
   e.respondWith(fresh(new Request(req,{cache:'no-cache'}),url.pathname.replace(/^.*\//,'')||'index.html'));
