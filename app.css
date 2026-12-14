@@ -77,7 +77,8 @@ html.splashing{scrollbar-gutter:auto}
 .side{position:fixed;z-index:20;left:0;top:0;bottom:0;width:var(--side);background:#0c1333;border-right:1px solid #1f2a58;display:flex;flex-direction:column;
   padding:max(18px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow-y:auto;transition:transform .35s var(--ease)}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);padding:6px 8px 16px;border-bottom:1px solid #1f2a58;margin-bottom:10px}
-.miniflag{width:42px;height:28px;border-radius:3px;view-transition-name:flag;flex:none}
+.miniflag{width:45px;height:30px;flex:none;view-transition-name:flag;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 3px 10px rgba(0,0,0,.35)}
+.miniflag .fl{border-radius:3px;overflow:hidden}
 .brand b{display:block;font-size:17px;letter-spacing:.02em}.brand small{display:block;color:var(--mute);font-size:12.5px}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:10px;text-decoration:none;color:#cdd5ea;position:relative;transition:background .2s,color .2s}
@@ -517,8 +518,14 @@ a.pp-stub:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 @keyframes sayp{to{opacity:.4}}
 .say.nov::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;background:#ffcf3f;color:#141414;font-size:12px;padding:5px 8px;border-radius:6px;z-index:5}
 table.phrases td .say{display:flex;width:max-content}
+:where(html.is-laptop) .say{gap:7px;margin:6px 0 4px;padding:7px 15px 7px 11px;font-size:18px}
+:where(html.is-laptop) .say svg{width:19px;height:19px}
 /* ---------- the phone version: a floating dock instead of the side bar ---------- */
 .dock,.phome,.pback,.lap-strip{display:none}
+/* the round flag that turns over (China, Hong Kong, Macau): the phone's home button and the laptop's side bar */
+.rflag{position:relative;transition:transform .26s ease-in;transform-style:preserve-3d}.rflag.turn{transform:rotateY(90deg)}
+.rflag .fl{position:absolute;inset:0;opacity:0;transition:opacity .2s;border-radius:inherit;overflow:hidden}.rflag .fl.on{opacity:1}
+.rflag svg{display:block;width:100%;height:100%}
 .pg-guides .gd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1100px}
 .gd-card{position:relative;display:block;height:190px;border-radius:18px;overflow:hidden;background:#03071a;color:#fff;text-decoration:none;box-shadow:0 10px 26px rgba(0,0,0,.35);isolation:isolate;border:1px solid rgba(255,255,255,.08)}
 .gd-card canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
@@ -542,54 +549,50 @@ table.phrases td .say{display:flex;width:max-content}
 .fw-set{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:640px;margin-top:26px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid #26305e;color:var(--mute);font-size:14px}
 .fw-set .lang{position:static}
 .fw-home{display:inline-block;margin-top:18px;color:var(--mute);font-size:14px}
-@media (max-width:760px){
-  .menu,.side,.scrim{display:none!important}
-  .phead{padding-top:calc(env(safe-area-inset-top) + 22px)}
-  .main{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
-  .daily{padding-bottom:0}
-  .phome{display:block;position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 20px);right:16px;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.35)}
-  .phome .fl{position:absolute;inset:0;opacity:0;transition:opacity .2s}.phome .fl.on{opacity:1}
-  .phome svg{display:block;width:40px;height:40px}
-  .phome{transition:transform .26s ease-in;transform-style:preserve-3d}.phome.turn{transform:rotateY(90deg)}
-  /* the full site on a computer: a line at the end of the guides */
-  .lap-strip{display:grid;grid-template-columns:40px minmax(0,1fr);grid-column:1/-1;gap:4px 12px;align-items:center;margin-top:22px;padding:14px 16px;border-radius:16px;background:rgba(255,207,63,.08);border:1px solid rgba(255,207,63,.35)}
-  .lap-strip .li{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,207,63,.16);color:#ffcf3f}
-  .lap-strip p{margin:0;font-size:14px;line-height:1.35;color:#e7eaf6}
-  .lap-strip button{justify-self:start;border:0;background:none;padding:2px 0;color:#ffcf3f;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}
-  /* ... and a sheet, the first time the trip is opened on a phone */
-  .lap-sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(4,7,22,0);transition:background .3s}
-  .lap-sheet.in{background:rgba(4,7,22,.55)}
-  .ls-card{width:100%;box-sizing:border-box;padding:26px 22px calc(env(safe-area-inset-bottom) + 18px);border-radius:28px 28px 0 0;background:linear-gradient(#1c2660,#121a44);border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -20px 50px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.9,.3,1);text-align:center}
-  .lap-sheet.in .ls-card{transform:none}
-  .ls-ic{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:rgba(255,207,63,.14);color:#ffcf3f;margin-bottom:12px}
-  .ls-card h2{margin:0 0 8px;font-size:23px;letter-spacing:-.01em}
-  .ls-card p{margin:0 auto 10px;max-width:330px;color:#c3cae3;font-size:15px;line-height:1.45}
-  .ls-card .ls-url{font:600 14px/1 ui-monospace,Menlo,monospace;color:#9fb4ff;margin-bottom:18px}
-  .ls-send{display:block;width:100%;padding:15px;border:0;border-radius:999px;background:#ffcf3f;color:#141414;font:700 16px/1 inherit;font-family:inherit;cursor:pointer}
-  .ls-ok{display:block;width:100%;margin-top:8px;padding:13px;border:0;background:none;color:#c3cae3;font:600 15px/1 inherit;font-family:inherit;cursor:pointer}
-  .phead>div{padding-right:52px}
-  .pback{display:inline-flex;align-items:center;gap:2px;margin:0 0 10px -6px;color:#9fb4ff;font-size:16px;font-weight:600;text-decoration:none}
-  /* the dock */
-  .dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;z-index:40;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);height:66px;padding:5px;box-sizing:border-box;border-radius:33px;
+/* the phone version: only on phones (see the device check at the top of index.html), whatever the size of the window */
+:where(html.is-phone) .menu,:where(html.is-phone) .side,:where(html.is-phone) .scrim{display:none!important}
+:where(html.is-phone) .phead{padding-top:calc(env(safe-area-inset-top) + 22px)}
+:where(html.is-phone) .main{padding-bottom:calc(env(safe-area-inset-bottom) + 100px)}
+:where(html.is-phone) .daily{padding-bottom:0}
+:where(html.is-phone) .phome{border-radius:50%;display:block;position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 20px);right:16px;width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.2),0 4px 12px rgba(0,0,0,.35)}
+/* the full site on a computer: a line at the end of the guides */
+:where(html.is-phone) .lap-strip{display:grid;grid-template-columns:40px minmax(0,1fr);grid-column:1/-1;gap:4px 12px;align-items:center;margin-top:22px;padding:14px 16px;border-radius:16px;background:rgba(255,207,63,.08);border:1px solid rgba(255,207,63,.35)}
+:where(html.is-phone) .lap-strip .li{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,207,63,.16);color:#ffcf3f}
+:where(html.is-phone) .lap-strip p{margin:0;font-size:14px;line-height:1.35;color:#e7eaf6}
+:where(html.is-phone) .lap-strip button{justify-self:start;border:0;background:none;padding:2px 0;color:#ffcf3f;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+/* ... and a sheet, the first time the trip is opened on a phone */
+:where(html.is-phone) .lap-sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(4,7,22,0);transition:background .3s}
+:where(html.is-phone) .lap-sheet.in{background:rgba(4,7,22,.55)}
+:where(html.is-phone) .ls-card{width:100%;box-sizing:border-box;padding:26px 22px calc(env(safe-area-inset-bottom) + 18px);border-radius:28px 28px 0 0;background:linear-gradient(#1c2660,#121a44);border-top:1px solid rgba(255,255,255,.12);box-shadow:0 -20px 50px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.9,.3,1);text-align:center}
+:where(html.is-phone) .lap-sheet.in .ls-card{transform:none}
+:where(html.is-phone) .ls-ic{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:rgba(255,207,63,.14);color:#ffcf3f;margin-bottom:12px}
+:where(html.is-phone) .ls-card h2{margin:0 0 8px;font-size:23px;letter-spacing:-.01em}
+:where(html.is-phone) .ls-card p{margin:0 auto 10px;max-width:330px;color:#c3cae3;font-size:15px;line-height:1.45}
+:where(html.is-phone) .ls-card .ls-url{font:600 14px/1 ui-monospace,Menlo,monospace;color:#9fb4ff;margin-bottom:18px}
+:where(html.is-phone) .ls-send{display:block;width:100%;padding:15px;border:0;border-radius:999px;background:#ffcf3f;color:#141414;font:700 16px/1 inherit;font-family:inherit;cursor:pointer}
+:where(html.is-phone) .ls-ok{display:block;width:100%;margin-top:8px;padding:13px;border:0;background:none;color:#c3cae3;font:600 15px/1 inherit;font-family:inherit;cursor:pointer}
+:where(html.is-phone) .phead>div{padding-right:52px}
+:where(html.is-phone) .pback{display:inline-flex;align-items:center;gap:2px;margin:0 0 10px -6px;color:#9fb4ff;font-size:16px;font-weight:600;text-decoration:none}
+/* the dock */
+:where(html.is-phone) .dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;z-index:40;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);height:66px;padding:5px;box-sizing:border-box;border-radius:33px;
     background:rgba(24,32,78,.62);backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(255,255,255,.13);box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);touch-action:none;user-select:none;-webkit-user-select:none}
-  .dock a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#c5cbe4;font-size:11px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:color .2s}
-  .dock a.on{color:#ffcf3f}.dock a.hover{color:#fff}
-  .dock .cap{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/4);border-radius:28px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:transform .45s cubic-bezier(.3,1.35,.5,1),scale .2s}
-  .dock{transition:transform .35s cubic-bezier(.3,.9,.4,1),opacity .3s}
-  .dock.away{transform:translateY(calc(100% + 30px + env(safe-area-inset-bottom)));opacity:0;pointer-events:none}
-  .dock.drag .cap{transition:scale .2s;scale:1.08 1.12;background:rgba(255,255,255,.2)}
-  .dock .cap[hidden]{display:none}
-  /* the guides page fits the screen: the title, then the four boxes sharing what is left above the dock */
-  body.ph-fit .main{min-height:0}
-  body.ph-fit .pg-guides{display:flex;flex-direction:column;height:calc(100svh - env(safe-area-inset-bottom) - 100px);padding-bottom:12px;box-sizing:border-box}
-  .pg-guides .phead{flex:none}
-  .pg-guides .gd-grid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:10px}
-  .gd-card{height:auto;min-height:84px}
-  /* no maps on a phone: the guide only, its places without their photos */
-  [data-city] .headright{display:none}
-  .pane-guide .pc{cursor:default}.pane-guide .pc:hover{transform:none;border-color:#263264}
-  .pane-guide .pc .ph{display:none}
-  .pane-guide .pc::after,html[lang] .pane-guide .pc::after{content:none;display:none}
-  .pane-guide .pc small{padding-bottom:12px}
-  .pane-guide .pc b{padding-top:11px}
-}
+:where(html.is-phone) .dock a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#c5cbe4;font-size:11px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:color .2s}
+:where(html.is-phone) .dock a.on{color:#ffcf3f}:where(html.is-phone) .dock a.hover{color:#fff}
+:where(html.is-phone) .dock .cap{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px)/4);border-radius:28px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:transform .45s cubic-bezier(.3,1.35,.5,1),scale .2s}
+:where(html.is-phone) .dock{transition:transform .35s cubic-bezier(.3,.9,.4,1),opacity .3s}
+:where(html.is-phone) .dock.away{transform:translateY(calc(100% + 30px + env(safe-area-inset-bottom)));opacity:0;pointer-events:none}
+:where(html.is-phone) .dock.drag .cap{transition:scale .2s;scale:1.08 1.12;background:rgba(255,255,255,.2)}
+:where(html.is-phone) .dock .cap[hidden]{display:none}
+/* the guides page fits the screen: the title, then the four boxes sharing what is left above the dock */
+:where(html.is-phone) body.ph-fit .main{min-height:0}
+:where(html.is-phone) body.ph-fit .pg-guides{display:flex;flex-direction:column;height:calc(100svh - env(safe-area-inset-bottom) - 100px);padding-bottom:12px;box-sizing:border-box}
+:where(html.is-phone) .pg-guides .phead{flex:none}
+:where(html.is-phone) .pg-guides .gd-grid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:10px}
+:where(html.is-phone) .gd-card{height:auto;min-height:84px}
+/* no maps on a phone: the guide only, its places without their photos */
+:where(html.is-phone) [data-city] .headright{display:none}
+:where(html.is-phone) .pane-guide .pc{cursor:default}:where(html.is-phone) .pane-guide .pc:hover{transform:none;border-color:#263264}
+:where(html.is-phone) .pane-guide .pc .ph{display:none}
+:where(html.is-phone) .pane-guide .pc::after,html:where(.is-phone)[lang] .pane-guide .pc::after{content:none;display:none}
+:where(html.is-phone) .pane-guide .pc small{padding-bottom:12px}
+:where(html.is-phone) .pane-guide .pc b{padding-top:11px}

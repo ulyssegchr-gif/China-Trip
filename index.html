@@ -2,9 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="china-trip-v28">
+<meta name="app-version" content="china-trip-v29">
 <script>/* language: French unless this visitor chose English (FR / EN switch) */
 (function(){var l='fr';try{if(localStorage.getItem('trip-lang')==='en')l='en';}catch(e){}window.TRIP_LANG=l;document.documentElement.lang=l;})();</script>
+<script>/* phone or laptop version: decided by the device, not by the size of the window. A phone keeps the phone version
+   when it is turned sideways or asks for the desktop site; a laptop window made narrow keeps the laptop version.
+   Phone = a touch screen whose short side is under 600 px (tablets get the laptop version, which has the maps). */
+(function(){var s=Math.min(screen.width,screen.height),f=window.TRIP_FORCE,
+  p=f?f==='phone':s<600&&(matchMedia('(pointer:coarse)').matches||/Mobi|Android|iPhone|iPod/i.test(navigator.userAgent));
+  window.TRIP_PHONE=p;document.documentElement.classList.add(p?'is-phone':'is-laptop');})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>China Trip</title>
 <meta name="description" content="Suivez Ulysse à Hong Kong, Shenzhen, Canton et Shanghai, mai – juin 2027 : cartes, lignes de métro, lieux et guides des villes. Follow Ulysse through Hong Kong, Shenzhen, Guangzhou and Shanghai.">
@@ -76,7 +82,7 @@
 <!-- App shell: side bar + pages -->
 <div id="shell" class="shell" hidden>
   <aside id="side" class="side" aria-label="Pages">
-    <a class="brand" href="#home" aria-label="Home"><canvas id="miniflag" class="miniflag" width="60" height="40"></canvas><span><b>CHINA Trip</b><small>May – June ’27</small></span></a>
+    <a class="brand" href="#home" aria-label="Home"><span id="miniflag" class="miniflag rflag" aria-hidden="true"></span><span><b>CHINA Trip</b><small>May – June ’27</small></span></a>
     <nav id="nav" class="nav"></nav>
     <p class="side-foot" id="sidefoot"></p>
     <div class="lang" id="lang2" role="group"></div>
@@ -88,17 +94,14 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script>/* the map engine and the region map are for the laptop version only (the phone version has no maps);
-   a phone turned wide enough for the laptop version reloads once to get them */
-window.TRIP_WIDE=!matchMedia('(max-width:760px)').matches;
-if(TRIP_WIDE)document.write('<script src="d3.min.js"><\/script>');
-else(function(q,f){q.addEventListener?q.addEventListener('change',f):q.addListener(f);})(matchMedia('(max-width:760px)'),function(e){if(!e.matches&&!window.d3)location.reload();});</script>
+<script>/* the map engine and the region map are for the laptop version only (the phone version has no maps) */
+window.TRIP_WIDE=!window.TRIP_PHONE;
+if(TRIP_WIDE)document.write('<script src="d3.min.js"><\/script>');</script>
 <script src="cities.js"></script>
 <script>if(TRIP_WIDE)document.write('<script src="region.js"><\/script>');</script>
 <script>/* every file sits side by side here (no folders): drop the folder names in the data paths */
 TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).forEach(t=>{t.src=t.src.split('/').pop();});</script>
 <script src="photos.js"></script>
-<script src="flag.js"></script>
 <script src="landing.js"></script>
 <script src="finale.js"></script>
 <script src="numbers.js"></script>

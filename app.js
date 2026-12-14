@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),esc=window.TRIP_ESC,PIN=window.TRIP_PIN;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const narrow=()=>matchMedia('(max-width:900px)').matches;
-const phone=()=>matchMedia('(max-width:760px)').matches;   // the phone version: a dock at the bottom instead of the side bar
+const phone=()=>!!window.TRIP_PHONE;   // the phone version: a dock at the bottom instead of the side bar
 const CITIES=TRIP.cities,UI=window.TRIP_UI;
 let toastTimer=0;
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,4200);}
@@ -22,7 +22,7 @@ document.querySelector('.brand small').textContent=UI.landDates;
 document.querySelector('.brand').setAttribute('aria-label',UI.home);$('menu').setAttribute('aria-label',UI.menu);
 function landingOn(){ $('landing').hidden=false; TripLanding.start(); }
 function landingOff(){ $('landing').hidden=true; TripLanding.stop(); }
-drawFlag($('miniflag').getContext('2d'),0,0,60,40);
+TripPhone.flags($('miniflag'),true);   // the flag of the side bar: China, Hong Kong, Macau, in turn
 
 /* ---------- side bar ---------- */
 const ICON_HOME='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
