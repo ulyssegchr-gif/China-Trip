@@ -7,13 +7,13 @@
      reload (at once if just opened or in the background, else when the person comes back to it);
      an older page that does not answer is reloaded.
    Bump VERSION, and the app-version line in index.html, whenever the app or data changes. */
-const VERSION='china-trip-v33',PHOTOS='china-trip-photos';
+const VERSION='china-trip-v34',PHOTOS='china-trip-photos';
 const FILES=['./','index.html','app.css','cities.js','photos.js','landing.js','finale.js','numbers.js','daily.js','speak.js','phone.js','transitions.js','courierprime.woff2','courierprime-italic.woff2','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
   'sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];
 // the laptop maps (about 15 MB): saved only when a laptop page asks for them; the phone version has no maps,
 // so phones never download them (and drop them if an older version had saved them)
-const MAPS=['d3.min.js','region.js','z4.jpg','z5.jpg','z6.jpg','z7.jpg','z8prd.jpg','z8sh.jpg','hk.js','sz.js','gz.js','sh.js'];
+const MAPS=['d3.min.js','region.js','hk.js','sz.js','gz.js','sh.js'];
 // big files that rarely change: served from the device; refreshed only when VERSION changes
 const BIG=/\/((hk|sz|gz|sh|region|d3\.min)\.js|z[0-9a-z]+\.jpg|[^/]+\.woff2|(icon|maskable)-\d+\.png|apple-touch-icon\.png)$/;
 
