@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="china-trip-v32">
+<meta name="app-version" content="china-trip-v33">
 <script>/* language: French unless this visitor chose English (FR / EN switch) */
 (function(){var l='fr';try{if(localStorage.getItem('trip-lang')==='en')l='en';}catch(e){}window.TRIP_LANG=l;document.documentElement.lang=l;})();</script>
 <script>/* phone or laptop version: decided by the device, not by the size of the window. A phone keeps the phone version
@@ -109,6 +109,7 @@ TRIP.cities.forEach(c=>{c.data=c.data.split('/').pop();});(window.TRIP_SAT||[]).
 <script src="daily.js"></script>
 <script src="speak.js"></script>
 <script src="phone.js"></script>
+<script src="transitions.js"></script>
 <script src="app.js"></script>
 <script>/* self-repair: if a piece of the site arrived empty (a host hiccup), fetch every piece afresh and reload, once per visit */
 (function(){var need=['TripSplash','TripPhotos','TripLanding','TripSky','TripNumbers','TripGeo','TripDaily','TripSpeak','TripPhone'].concat(window.TRIP_WIDE?['d3','TRIP_REGION']:[]),ok=need.every(function(k){return window[k];});

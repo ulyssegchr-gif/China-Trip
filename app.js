@@ -107,6 +107,9 @@ function go(first){
   const samePage=prev&&prev.city&&route.city&&prev.city.id===route.city.id;
   if(narrow())setDrawer(false);
   if(flight){flight.cancel();flight=null;}
+  // from one city to another: a short scene of the journey (transitions.js), unless the site keeps the map flight
+  const hop=!first&&!reduce()&&!phone()&&prev&&prev.city&&route.city&&!samePage&&window.TripTrans&&TripTrans.kind()!=='flight';   // laptop only
+  if(hop){TripTrans.run(prev.city,route.city,()=>{apply(route);window.scrollTo(0,0);});return;}
   // from one city's map to another's: fly across China instead of switching pages
   const fromMap=!first&&!reduce()&&prev&&prev.city&&prev.tab==='map'&&route.city&&route.tab==='map'&&!samePage&&window.TRIP_REGION&&maps[prev.city.id];
   if(fromMap&&fromMap.W){
