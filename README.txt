@@ -3,7 +3,7 @@ CHINA Trip, May – June '27
 
 ON A COMPUTER (Mac or Windows)
 Unzip the folder, then double-click index.html. Everything works, including the maps,
-the city guides and the flights between cities. Landmark photos need an internet connection
+the city guides and the night-skyline transitions between cities. Landmark photos need an internet connection
 the first time.
 The blue "you are here" dot only works from an https link (see below), because browsers
 only share your location with secure web pages.

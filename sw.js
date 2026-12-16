@@ -7,7 +7,7 @@
      reload (at once if just opened or in the background, else when the person comes back to it);
      an older page that does not answer is reloaded.
    Bump VERSION, and the app-version line in index.html, whenever the app or data changes. */
-const VERSION='china-trip-v34',PHOTOS='china-trip-photos';
+const VERSION='china-trip-v35',PHOTOS='china-trip-photos';
 const FILES=['./','index.html','app.css','cities.js','photos.js','landing.js','finale.js','numbers.js','daily.js','speak.js','phone.js','transitions.js','courierprime.woff2','courierprime-italic.woff2','splash.js','barlow-500.woff2','barlow-600.woff2','barlow-700.woff2','map.js','app.js','manifest.webmanifest',
   'icon-192.png','icon-512.png','apple-touch-icon.png','maskable-512.png',
   'sh3d.webp','hk3d.webp','sz3d.webp','gz3d.webp','gzct.webp'];

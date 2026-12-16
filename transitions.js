@@ -31,7 +31,7 @@ function planCity(id,L,w,h){
   const bld=LBX[id].map(([a,b],k)=>{const x0=Math.floor(a*w),x1=Math.min(w,Math.ceil(b*w));let top=h,bot=0;
     const lf=new Int32Array(h).fill(-1),rt=new Int32Array(h).fill(-1);
     for(let y=0;y<h;y++)for(let x=x0;x<x1;x++)if(A(y*w+x)>30){if(lf[y]<0)lf[y]=x;rt[y]=x;if(y<top)top=y;if(y>bot)bot=y;}
-    return{k,x0,x1,top,bot,lf,rt,s:LST[k],e:LST[k]+LLEN,drop:id==='sh'&&(k===1||k===3)?.45:0};});
+    return{k,x0,x1,top,bot,lf,rt,s:LST[k],e:LST[k]+LLEN,drop:0};});
   const win=(i,x,y,b)=>{const t0=Math.max(b.e-.1,LWIN),cx=x/3|0,cy=y/3|0;md[i]=5;sf[i]=.02;on[i]=b.drop&&hs(cy,cx)<b.drop?9:t0+hs(cx,cy)*(.96-t0);};   // on some towers, some windows stay dark
   const set=(i,b,t,m,s)=>{on[i]=b.s+LLEN*cl(t);md[i]=m;if(s)sf[i]=s;};
   const WK=['hk3','gz1','gz3','sh1','sh3'];   // facades whose dim white specks are windows
@@ -39,7 +39,9 @@ function planCity(id,L,w,h){
     // rows of light across a building (the blue rays, the gold bands, the floor lines), numbered from the foot
     const rowsOf=test=>{const lit=new Uint8Array(h+1);for(let y=top;y<=bot;y++){let n=0,m=0;for(let x=x0;x<x1;x++){const i=y*w+x;if(A(i)>30){m++;if(test(i))n++;}}lit[y]=m&&n>m*.45?1:0;}
       const ix=new Int32Array(h).fill(-1);let k=-1;for(let y=bot;y>=top;y--)if(lit[y]){if(!lit[y+1])k++;ix[y]=k;}return{ix,n:k+1};};
-    const rows=key==='sz0'?rowsOf(i=>B(i)>.45&&B(i)>R(i)*1.3):key==='gz1'?rowsOf(i=>R(i)>B(i)*1.5&&R(i)>.4):key==='sh1'?rowsOf(i=>Math.min(R(i),G(i),B(i))>.6):null;
+    const rows=key==='sz0'?rowsOf(i=>B(i)>.45&&B(i)>R(i)*1.3):key==='gz1'?rowsOf(i=>R(i)>B(i)*1.5&&R(i)>.4):key==='sh1'?rowsOf(i=>G(i)>.55&&B(i)>.6&&R(i)<.45):null;
+    // Jin Mao: for each row, the lit setback line at or below it (its light shines up the tier above it)
+    const nl=new Int32Array(h).fill(-1);if(key==='sh1'){let cur=-1;for(let y=bot;y>=top;y--){if(rows.ix[y]>=0)cur=y;nl[y]=cur;}}
     for(let y=top;y<=bot;y++)for(let x=x0;x<x1;x++){const i=y*w+x;if(A(i)<=8)continue;
       const r=R(i),g=G(i),bb=B(i),mx=Math.max(r,g,bb),mn=Math.min(r,g,bb),sat=mx?(mx-mn)/mx:0,yb=(y-top)/th,u=1-yb,xb=(x-x0)/bw;
       const W_=Math.max(1,b.rt[y]-b.lf[y]),s=(x-b.lf[y])/W_;   // across the tower at this height: 0 its left edge, 1 its right edge
@@ -62,13 +64,21 @@ function planCity(id,L,w,h){
         else if(yb<.04)set(i,b,.85,1);else if(sat>.25&&bb>r)set(i,b,u*.3,2,.05);else win(i,x,y,b);break;
       case'gz2':set(i,b,.98,2,.05);break;   // the Canton Tower's mast; its lattice is the landing's rainbow, drawn over it
       case'gz3':if(yb<.42)set(i,b,yb/.42*.35,1,.02);else win(i,x,y,b);break;   // CTF: the crown first, then the windows
-      case'sh0':if(r>bb*.95&&r>.55&&g<r*.7&&W_>bw*.3)set(i,b,.05+hs(x>>2,y>>2)*.2,1);else set(i,b,.3+u*.7,2,.04);break;   // Oriental Pearl: the spheres, then the column from the foot
-      case'sh1':{const k=rows.ix[y];   // Jin Mao: the white floor lines from the top down, then the crown, then the windows
-        if(k>=0&&mn>.5)set(i,b,(1-k/Math.max(1,rows.n-1))*.55,1,.02);else if(r>bb*1.4&&sat>.35)set(i,b,.62+(1-yb/.3)*.2,1,.03);else win(i,x,y,b);break;}
+      case'sh0':{const yf=y/h,sph=Math.abs(yf-.869)<.044||Math.abs(yf-.588)<.039||Math.abs(yf-.476)<.014;   // Oriental Pearl: the three spheres first, then the column from the foot
+        if(sph)set(i,b,.05+hs(x>>2,y>>2)*.2,1);else set(i,b,.3+u*.7,2,.04);break;}
+      case'sh1':{const yf=y/h,CR=1-160/312,LT=1-172.4/312;   // Jin Mao: the lit setback lines from the top down, each with the light it throws up;
+        // then the pink crown from its foot up; then the bright lantern and spire blink; then the windows
+        if(yf<LT){set(i,b,.74+(LT-yf)*.6,1,.02);bk[i]=b.e+.03;}
+        else if(yf<CR)set(i,b,.42+(CR-yf)/(CR-LT)*.3,2,.03);
+        else if(r>bb&&r>g*1.1)win(i,x,y,b);
+        else{const ly=nl[y]>=0?nl[y]:bot,crY=Math.round(CR*h);set(i,b,.02+.36*clamp((ly-crY)/Math.max(1,bot-crY)),rows.ix[y]>=0?1:2,rows.ix[y]>=0?.02:.04);}
+        break;}
       case'sh2':set(i,b,u*.9,2,.04);break;   // World Financial Center: up from the foot
       case'sh3':{const xc=(.14563*(y/h)**2+.02667*(y/h)+.72743)*w;   // Shanghai Tower: the band winds up, lights the crown; the rings pour down; then windows
-        if(Math.abs(x-xc)<w*.0095&&mx>.8&&sat<.3)set(i,b,u*.55,4,.015);else if(yb<.12)set(i,b,.6+hs(x>>3,y>>3)*.08,2,.05);
-        else if(sat>.3&&bb>r&&g>r)set(i,b,.7+Math.floor(yb*10)/10*.25,2,.03);else win(i,x,y,b);break;}
+        if(Math.abs(x-xc)<w*.0095&&mx>.6&&r>g)set(i,b,u*.55,4,.015);else if(yb<.12)set(i,b,.6+(yb/.12)*.04,2,.07);
+        else if(sat>.3&&bb>r&&g>r*1.5)set(i,b,.7+Math.floor(yb*10)/10*.25,2,.03);
+        else if(sat>.3&&bb>g)set(i,b,.58+.12*yb,2,.05);   // the violet glow on the glass comes with the rest of the tower
+        else win(i,x,y,b);break;}
       default:set(i,b,u,2);}}
     if(key==='hk2'){   // Bank of China: the light enters at the top of the masts and runs down every line of the bracing, splitting at
       // each joint, so rays travel along the diagonals, the Xs and the triangles: each lit pixel comes on at its distance along the lines
@@ -104,7 +114,7 @@ const RB=(()=>{const a=new Uint8ClampedArray(360*3);for(let i=0;i<360;i++){const
 const LGLOW={hk:[[51,226,13,'90,160,255',.22,0,0],[98,158,9,'80,230,220',.2,1,.5],[200,188,12,'255,190,90',.2,3,.2,.06,.8],[51,150,22,'240,140,220',.1,0,.4]],
   sz:[[400,238,18,'255,120,70',.14,2,.6,.05,.7],[400,272,11,'90,150,255',.18,2,.45],[345,150,20,'255,50,50',.1,1,.1],[298,148,13,'170,200,255',.16,0,.85],[452,176,8,'255,240,215',.14,3,.6]],
   gz:[[597,203,10,'255,200,110',.2,1,.4,.05,.8],[683,232,14,'170,200,255',.18,3,.2],[553,8,26,'120,255,230',.12,0,.3]],
-  sh:[[793,42,26,'255,80,170',.22,0,.05,.08,.9],[793,127,22,'190,110,255',.2,0,.05,.08,.9],[880,228,14,'90,140,255',.1,2,.6],[942,288,16,'130,190,255',.2,3,.62],[836.5,172,11,'255,200,110',.22,1,.62]]};
+  sh:[[793,42,26,'255,80,170',.22,0,.05,.08,.9],[793,127,22,'190,110,255',.2,0,.05,.08,.9],[880,228,14,'60,220,255',.1,2,.6],[942,288,16,'150,120,255',.2,3,.62],[836.5,172,11,'255,80,200',.22,1,.62]]};
 const sstep=v=>{v=clamp(v);return v*v*(3-2*v);};
 // one city, ready to draw at a given size: its picture planned pixel by pixel, its windows, twinkles and beacons
 function readyCity(id,V,S,d){
@@ -117,7 +127,7 @@ function readyCity(id,V,S,d){
   const[WL,WK_]=D.win[id],wins=[],fewer=id==='sh';
   for(let i=0;i<WL.length;i+=3){const kind=WL[i+2],[ww,hh,col]=WK_[kind],k=bOf(WL[i]);
     if(fewer&&Math.random()>(k===1||k===3?.55:1))continue;
-    wins.push({x:WL[i],h:WL[i+1],w:ww,hh,c:id==='gz'&&k===3?'235,242,255':col,a:id==='gz'&&kind===4?.9:id==='gz'?.85:.8,on:Math.random()<(id==='gz'&&kind===3?.8:id==='gz'?.6:.55),t:wt(k)});}
+    wins.push({x:WL[i],h:WL[i+1],w:ww,hh,c:col,a:id==='gz'&&kind===4?.9:id==='gz'?.85:.8,on:Math.random()<(id==='gz'&&kind===3?.8:id==='gz'?.6:.55),t:wt(k)});}
   const tw=id==='gz'?D.GZS.map(([x,h2],i)=>({x,h:h2,i,t:P.bld[3].s+LLEN*Math.random()*.35})):[];
   return readyCity[key]={id,c,g,L,P,buf,ux,uw,uh,wins,tw,bea:id==='gz'?[...D.bea.gz,[650.2,286.2]]:D.bea[id],lastQ:-1};}
 // the Canton Tower's lattice in the landing's turning rainbow, revealed by a light that spirals up it along its bands
@@ -180,7 +190,7 @@ async function lights(a,b,swap,st){
   wrap.addEventListener('pointerdown',doSkip);addEventListener('keydown',doSkip);
   await new Promise(res=>{const f=now=>{if(st.stopped)return res();const ms=Math.min(T,now-t0+skip),t=ms/1000;
     fc.setTransform(d,0,0,d,0,0);fc.clearRect(0,0,W,H);
-    wrap.style.background=`rgba(4,5,12,${.97*Math.min(sine(seg(ms,0,700)),1-sine(seg(ms,T-900,T)))})`;
+    wrap.style.background=`rgba(4,5,12,${Math.min(sine(seg(ms,0,700)),1-sine(seg(ms,T-900,T)))})`;
     if(ms<SW+300)city(CA,sa,1-seg(ms,OFF[0],OFF[1]),t,1-seg(ms,SW,SW+300),H+H*.8*(1-sine(seg(ms,150,1300))));
     if(ms>SW-100)city(CB,sb,seg(ms,ON[0],ON[1]),t,seg(ms,SW-100,SW+300),H+H*.8*sine(seg(ms,T-1000,T)));
     if(ms>=SW&&!swapped){swapped=true;put(b);swap();}
