@@ -17,7 +17,7 @@ langSwitch('lang');langSwitch('lang2');window.TRIP_LANGSWITCH=langSwitch;
 
 /* ---------- landing ---------- */
 document.querySelector('.land-dates').textContent=UI.landDates;
-$('enter').firstChild.textContent=UI.enter+' ';
+$('enter').firstChild.textContent=(phone()?(window.TRIP_LANG==='en'?'Explore':'Découvrir'):UI.enter)+' ';   // short on a phone, so the board's title keeps its room
 document.querySelector('.brand small').textContent=UI.landDates;
 document.querySelector('.brand').setAttribute('aria-label',UI.home);$('menu').setAttribute('aria-label',UI.menu);
 function landingOn(){ $('landing').hidden=false; TripLanding.start(); }

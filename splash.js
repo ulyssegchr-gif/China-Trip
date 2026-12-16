@@ -6,6 +6,7 @@
   const el=document.getElementById('splash');if(!el)return;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.documentElement.classList.add('splashing','splash-red');
+  scrollTo(0,0);   // the flag lies at the top of the page (not fixed: iOS draws nothing fixed under its bottom bar)
   // the browser's own bars take the flag's red while it waves, and get the site's colour back as it is pulled away
   const tc=document.querySelector('meta[name=theme-color]'),tc0=tc&&tc.content;if(tc)tc.content='#c41d0f';
   const unred=()=>{document.documentElement.classList.remove('splash-red');if(tc)tc.content=tc0;};
@@ -36,7 +37,7 @@
     return{s,Uw:(w*1.3)/s+2,Uh:(h*1.15)/s+1,ox:wide?.6:7.5-w/s/2,oy:wide?.4:5.5-.36*h/s};}
 
   if(reduce){
-    const cv=el.querySelector('canvas'),w=innerWidth,h=innerHeight,L=layout(w,h),d=Math.min(2,devicePixelRatio||1);
+    const cv=el.querySelector('canvas'),w=el.clientWidth||innerWidth,h=el.clientHeight||innerHeight,L=layout(w,h),d=Math.min(2,devicePixelRatio||1);
     cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.fillStyle='#dc1a20';g.fillRect(0,0,cv.width,cv.height);g.drawImage(flagPicture(L.Uw,L.Uh,L.s*d),-L.ox*L.s*d,-L.oy*L.s*d);
     setTimeout(()=>{reveal();el.classList.add('fade');setTimeout(finish,500);},1400);return;
   }
@@ -123,7 +124,7 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   let d=1,L;
   function size(){
-    const w=innerWidth,h=innerHeight;d=Math.min(2,devicePixelRatio||1);if(w*h*d*d>2.6e6)d=Math.sqrt(2.6e6/(w*h));
+    const w=el.clientWidth||innerWidth,h=el.clientHeight||innerHeight;d=Math.min(2,devicePixelRatio||1);if(w*h*d*d>2.6e6)d=Math.sqrt(2.6e6/(w*h));
     cv.width=Math.round(w*d);cv.height=Math.round(h*d);gl.viewport(0,0,cv.width,cv.height);L=layout(w,h);
     const mx=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048),px=Math.min(mx/L.Uw,mx/L.Uh,L.s*d*1.1);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,flagPicture(L.Uw,L.Uh,px));
@@ -147,7 +148,7 @@ void main(){
   // no WebGL: the flag as a picture with a moving sheen, slid off to the left
   function fallback(){
     const c2=document.createElement('canvas');cv.replaceWith(c2);el.classList.add('flat');
-    const w=innerWidth,h=innerHeight,L=layout(w,h),dd=Math.min(2,devicePixelRatio||1);c2.width=w*dd;c2.height=h*dd;
+    const w=el.clientWidth||innerWidth,h=el.clientHeight||innerHeight,L=layout(w,h),dd=Math.min(2,devicePixelRatio||1);c2.width=w*dd;c2.height=h*dd;
     {const g2=c2.getContext('2d');g2.fillStyle='#dc1a20';g2.fillRect(0,0,c2.width,c2.height);g2.drawImage(flagPicture(L.Uw,L.Uh,L.s*dd),-L.ox*L.s*dd,-L.oy*L.s*dd);}
     let last=0;(function tick(ts){if(finished)return;const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;clock+=dt;
       if(clock>=pullAt){reveal();el.classList.add('slide');setTimeout(finish,1000);return;}requestAnimationFrame(tick);})(0);

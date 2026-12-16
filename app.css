@@ -60,10 +60,10 @@ html.is-phone .enter{font-size:13.5px;padding:8px 13px;min-height:36px}}
 html.splashing,html.splashing body{overflow:hidden}
 html.splashing{scrollbar-gutter:auto}
 html.splash-red,html.splash-red body{background:#c41d0f}   /* under the browser's own bars too, while the flag waves */
-.splash{position:fixed;inset:0;height:100vh;height:100lvh;z-index:200;background:#c41d0f;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.splash{position:absolute;top:0;left:0;right:0;height:calc(100vh + 80px);height:calc(100lvh + 40px);z-index:200;background:#c41d0f;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .splash.pulling{background:transparent}
 .splash canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.splash .skip{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.45);background:rgba(60,0,0,.28);color:#fff;font:600 14px/1 var(--board,sans-serif);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .3s}
+.splash .skip{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.45);background:rgba(60,0,0,.28);color:#fff;font:600 14px/1 var(--board,sans-serif);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:10px 16px;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .3s}
 .splash .skip:focus-visible{outline:2px solid #ffde00;outline-offset:2px}
 .splash.pulling .skip{opacity:0}
 .splash.fade{opacity:0;transition:opacity .5s}
