@@ -5,11 +5,14 @@
 (function(){
   const el=document.getElementById('splash');if(!el)return;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.documentElement.classList.add('splashing');
+  document.documentElement.classList.add('splashing','splash-red');
+  // the browser's own bars take the flag's red while it waves, and get the site's colour back as it is pulled away
+  const tc=document.querySelector('meta[name=theme-color]'),tc0=tc&&tc.content;if(tc)tc.content='#c41d0f';
+  const unred=()=>{document.documentElement.classList.remove('splash-red');if(tc)tc.content=tc0;};
   const skipBtn=el.querySelector('.skip');skipBtn.textContent=window.TRIP_LANG==='en'?'Skip':'Passer';
   let revealed=false,finished=false;const onR=[],onD=[];
   window.TripSplash={active:true,onReveal(f){revealed?f():onR.push(f);},onDone(f){finished?f():onD.push(f);}};
-  function reveal(){if(revealed)return;revealed=true;el.classList.add('pulling');onR.forEach(f=>f());}
+  function reveal(){if(revealed)return;revealed=true;unred();el.classList.add('pulling');onR.forEach(f=>f());}
   function finish(){if(finished)return;finished=true;reveal();TripSplash.active=false;el.remove();document.documentElement.classList.remove('splashing');onD.forEach(f=>f());}
 
   const HOLD=2.5,PULL=1.5;          // seconds of waving, seconds of pulling

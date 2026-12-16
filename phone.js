@@ -73,8 +73,9 @@ function build(CITIES){
   guides=el(`<section class="page pg-guides" data-page="guides" hidden><header class="phead"><div><h1>${esc(T.gTitle)}</h1><p class="sub">${esc(T.gSub)}</p></div></header>
     <div class="gd-grid">${CITIES.map(c=>`<a class="gd-card c-${c.id}" href="#${c.slug}-guide" aria-label="${esc(c.name)} · ${esc(T.open)}">
       <canvas data-city="${c.id}" aria-hidden="true"></canvas>
-      <span class="gd-top"><span class="gd-code">${CODE[c.id]}</span><span class="gd-fl">${c.id==='hk'?FL.hk:FL.cn}</span></span>
-      <b class="gd-zh" lang="zh">${c.zh}</b></a>`).join('')}</div></section>`);
+      <span class="gd-name">${esc(c.name)}</span>
+      <span class="gd-side"><span class="gd-top"><span class="gd-code">${CODE[c.id]}</span><span class="gd-fl">${c.id==='hk'?FL.hk:FL.cn}</span></span>
+      <b class="gd-zh" lang="zh">${c.zh}</b></span></a>`).join('')}</div></section>`);
 
   /* ----- follow: Instagram, the WhatsApp group, and the language ----- */
   follow=el(`<section class="page pg-follow" data-page="follow" hidden><header class="phead"><div><h1>${esc(T.fTitle)}</h1><p class="sub">${esc(T.fSub)}</p></div></header>
@@ -94,21 +95,22 @@ let lastY=0;
 addEventListener('scroll',()=>{if(!dock)return;const y=scrollY,end=y+innerHeight>=document.documentElement.scrollHeight-4;
   if(y>lastY+6&&y>60&&!end)dock.classList.add('away');else if(y<lastY-6||y<=60||end)dock.classList.remove('away');
   if(Math.abs(y-lastY)>6)lastY=y;},{passive:true});
-/* ----- the full site is on a computer: a sheet the first time the trip is opened on a phone, and a line at the end of the guides ----- */
+/* ----- the full site is on a computer: a sheet each time the trip is opened on a phone, until the link has been sent or copied, and a line at the end of the guides ----- */
 const LAPTOP='<path d="M4.5 6.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5V15h-15z"/><path d="M2.5 18.5h19M9.5 15.5l-1 3M14.5 15.5l1 3"/>';
 async function sendLink(btn){const label=btn.querySelector('span');
-  try{if(navigator.share){await navigator.share({title:'CHINA Trip',url:SITE});return true;}}catch(e){if(e&&e.name==='AbortError')return false;}
-  try{await navigator.clipboard.writeText(SITE);label.textContent=T.lapC;setTimeout(()=>label.textContent=btn.dataset.l,2500);return true;}
+  const sent=()=>{try{localStorage.setItem('laptop-link','1');}catch(e){}if(sheet&&sheet.close&&btn.closest('.lap-sheet'))setTimeout(sheet.close,900);return true;};   // done: the invitation stops coming back
+  try{if(navigator.share){await navigator.share({title:'CHINA Trip',url:SITE});return sent();}}catch(e){if(e&&e.name==='AbortError')return false;}
+  try{await navigator.clipboard.writeText(SITE);label.textContent=T.lapC;setTimeout(()=>label.textContent=btn.dataset.l,2500);return sent();}
   catch(e){label.textContent=SITE.replace('https://','');return false;}}
 const strip=()=>`<div class="lap-strip"><span class="li">${svg(LAPTOP,22)}</span><p>${esc(T.lapStrip)}</p><button type="button" data-send data-l="${esc(T.lapSend)}"><span>${esc(T.lapSend)}</span></button></div>`;
 let sheet=null,sheetSeen=false;
 function laptopSheet(){if(sheetSeen||!phone())return;sheetSeen=true;
-  if(!window.TRIP_MOCK){try{if(localStorage.getItem('laptop-tip'))return;localStorage.setItem('laptop-tip','1');}catch(e){}}
+  if(!window.TRIP_MOCK){try{if(localStorage.getItem('laptop-link'))return;}catch(e){}}   // once per opening, until the link has been sent
   sheet=el(`<div class="lap-sheet" role="dialog" aria-modal="true" aria-labelledby="lapT"><div class="ls-card"><span class="ls-ic">${svg(LAPTOP,34)}</span>
     <h2 id="lapT">${esc(T.lapT)}</h2><p>${esc(T.lapP)}</p><p class="ls-url">${SITE.replace('https://','')}</p>
     <button type="button" class="ls-send" data-send data-l="${esc(T.lapS)}"><span>${esc(T.lapS)}</span></button><button type="button" class="ls-ok">${esc(T.lapOk)}</button></div></div>`);
   document.body.appendChild(sheet);requestAnimationFrame(()=>sheet.classList.add('in'));
-  const close=()=>{sheet.classList.remove('in');setTimeout(()=>sheet.remove(),350);};
+  const close=()=>{sheet.classList.remove('in');setTimeout(()=>sheet.remove(),350);};sheet.close=close;
   sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('.ls-ok'))close();});}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(b)sendLink(b);});
 function attach(){const sh=document.getElementById('shell');if(sh&&!dock.isConnected){sh.appendChild(dock);document.getElementById('main').appendChild(homeBtn);
